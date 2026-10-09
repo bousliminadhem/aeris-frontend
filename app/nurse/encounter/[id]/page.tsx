@@ -1,0 +1,106 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, FileText, HeartPulse, Info, ScanLine, ShieldCheck } from "lucide-react";
+import { PortalShell } from "@/components/portal-shell";
+import { CareSyncStatus } from "@/components/care-sync-status";
+import {
+  ageFrom, fetchNurseChart, nurseAddVital, nurseMediaUrl, nurseUploadAudio, relativeTime, STATUS_LABEL,
+  vitalUnit, VITAL_TYPES, type AudioRow, type EncounterChart, type ImagingRow,
+} from "@/lib/encounters-api";
+
+export default function NurseEncounterPage() {
+  const params = useParams();
+  const encounterId = String(params.id ?? "");
+  const valid = /^\d+$/.test(encounterId);
+  const [chart, setChart] = useState<EncounterChart | null>(null);
+  const [mode, setMode] = useState<"loading" | "live" | "error">("loading");
+  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [busy, setBusy] = useState("");
+  const [vitalType, setVitalType] = useState("SPO2");
+  const [vitalValue, setVitalValue] = useState("");
+  const [vitalAt, setVitalAt] = useState("");
+  const [vitalSource, setVitalSource] = useState("");
+  const [audioForm, setAudioForm] = useState({ kind: "AUSCULTATION", bodyLocation: "", note: "" });
+
+  const load = useCallback(async () => {
+    if (!valid) { setMode("error"); setError("Encounter address is not valid."); return; }
+    setMode("loading");
+    try { setChart(await fetchNurseChart(encounterId)); setMode("live"); setError(""); }
+    catch (e) { setChart(null); setMode("error"); setError(e instanceof Error ? e.message : "Encounter unavailable"); }
+  }, [encounterId, valid]);
+  useEffect(() => { load(); }, [load]);
+
+  const run = useCallback(async (key: string, action: () => Promise<unknown>) => {
+    setBusy(key); setActionError("");
+    try { await action(); await load(); } catch (e) { setActionError(e instanceof Error ? e.message : "Request failed"); } finally { setBusy(""); }
+  }, [load]);
+
+  if (mode !== "live" || !chart) return <PortalShell portal="nurse"><CareSyncStatus mode={mode} error={error} />
+    <div className="page-heading"><div><span className="page-eyebrow">ENCOUNTER</span><h1>Chart unavailable</h1></div></div>
+    <div className="care-empty">{mode === "loading" ? "Loading the encounter…" : `${error} `}<Link href="/nurse">Back to the queue</Link></div></PortalShell>;
+
+  const initials = chart.patient_name.split(" ").map(x => x[0]).slice(0, 2).join("");
+  return <PortalShell portal="nurse"><CareSyncStatus mode={mode} error={error} />
+    <div className="detail-back"><Link href="/nurse"><ArrowLeft size={16} /> Back to the queue</Link><span>ENCOUNTER / #{chart.id}</span></div>
+    <div className="detail-header"><div className="detail-person"><div className="detail-avatar">{initials}</div><div><span className="page-eyebrow">{chart.visit_type.replaceAll("_", " ")} <span>•</span> SYNTHETIC DEMO RECORD</span><h1>{chart.patient_name}</h1><p>{ageFrom(chart.birth_date)} years · {chart.chief_complaint}</p></div></div><div className="detail-actions"><span className={`status-tag ${chart.status === "DECIDED" || chart.status === "CLOSED" ? "status-reviewed" : ""}`}>{STATUS_LABEL[chart.status] ?? chart.status}</span></div></div>
+    {actionError && <p className="auth-error" role="alert">{actionError}</p>}
+    <div className="detail-alert"><Info size={17} /><span>Nursing workspace — read-only clinical record. Vitals and lung-sound clips you record are labeled with your identity; diagnoses, notes and releases belong to the treating clinician.</span></div>
+    <div className="care-two-column chart-grid">
+      <div className="overview-main">
+        <div className="care-panel"><span className="page-eyebrow">VITALS · {chart.vitals.length} OBSERVATIONS</span><h2>Recorded observations</h2>
+          <div className="vital-mini-list">{chart.vitals.slice().reverse().map(v => <div key={v.id}><span>{new Date(v.observed_at).toLocaleString("en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span><strong>{v.numeric_value} {v.unit} {v.type.replaceAll("_", " ")}</strong><span>{v.source}</span></div>)}
+            {chart.vitals.length === 0 && <p className="care-empty">No vitals recorded yet.</p>}</div>
+          <div className="enc-upload"><span className="page-eyebrow">RECORD AN OBSERVATION</span>
+            <div className="enc-upload-row">
+              <select aria-label="Vital type" value={vitalType} onChange={e => setVitalType(e.target.value)}>{VITAL_TYPES.map(t => <option key={t} value={t}>{t.replaceAll("_", " ")} ({vitalUnit(t)})</option>)}</select>
+              <input type="number" step="0.1" inputMode="decimal" placeholder={`Value (${vitalUnit(vitalType)})`} value={vitalValue} onChange={e => setVitalValue(e.target.value)} aria-label="Value" />
+              <input type="datetime-local" aria-label="Observed at" value={vitalAt} onChange={e => setVitalAt(e.target.value)} />
+              <input placeholder="Source (optional)" value={vitalSource} onChange={e => setVitalSource(e.target.value)} aria-label="Source" />
+            </div>
+            <button className="portal-primary" disabled={!vitalValue || !vitalAt || !!busy} onClick={() => run("vital", async () => { await nurseAddVital(chart.id, { type: vitalType, value: Number(vitalValue), observedAt: new Date(vitalAt).toISOString(), source: vitalSource.trim() || undefined }); setVitalValue(""); setVitalAt(""); setVitalSource(""); })}>{busy === "vital" ? "Recording…" : "Record observation"}</button>
+          </div>
+        </div>
+        <div className="care-panel"><span className="page-eyebrow">LUNG SOUNDS & VOICE · {chart.audio.length}</span><h2>Recordings</h2>
+          <div className="enc-media-list">{chart.audio.map((a: AudioRow) => <div className="enc-media" key={a.id}>
+            <audio controls preload="none" src={nurseMediaUrl("audio", a.id)} aria-label={`${a.kind} recording`} />
+            <div className="enc-media-meta"><strong>{a.kind === "VOICE" ? "Voice intake" : "Lung sounds"}{a.body_location ? ` · ${a.body_location}` : ""}</strong>
+              <small>{a.recorded_at ? `recorded ${new Date(a.recorded_at).toLocaleString("en")} · ` : ""}attached {relativeTime(a.created_at)}</small>
+              {a.note && <small>{a.note}</small>}</div></div>)}
+            {chart.audio.length === 0 && <p className="care-empty">No recording attached yet.</p>}</div>
+          <div className="enc-upload"><span className="page-eyebrow">ATTACH A RECORDING</span>
+            <input type="file" accept="audio/wav,audio/x-wav,audio/mpeg,audio/mp4,audio/webm" aria-label="Audio file" onChange={e => { const file = e.target.files?.[0]; if (file) run("aud", async () => { const form = new FormData(); form.append("file", file); form.append("kind", audioForm.kind); if (audioForm.bodyLocation) form.append("bodyLocation", audioForm.bodyLocation); if (audioForm.note) form.append("note", audioForm.note); await nurseUploadAudio(chart.id, form); }) }} />
+            <div className="enc-upload-row">
+              <select aria-label="Recording kind" value={audioForm.kind} onChange={e => setAudioForm({ ...audioForm, kind: e.target.value })}><option value="AUSCULTATION">Auscultation</option><option value="VOICE">Voice intake</option></select>
+              <input placeholder="Body location (e.g. left base)" value={audioForm.bodyLocation} onChange={e => setAudioForm({ ...audioForm, bodyLocation: e.target.value })} />
+            </div>
+            <small>{busy === "aud" ? "Uploading…" : "WAV, MP3, M4A or WebM · max 15 MB"}</small>
+          </div>
+        </div>
+        <div className="care-panel"><span className="page-eyebrow">REVIEW TIMELINE</span><h2>Every event, in order.</h2>
+          <div className="event-list">{chart.events.map(ev => <div className="event-row" key={ev.id}><span className="event-dot" /><div><strong>{ev.label ?? ev.event_type}</strong><small>{ev.event_type.replaceAll("_", " ")} · {relativeTime(ev.happened_at)}{ev.actor_name ? ` · ${ev.actor_name}` : ""}</small></div></div>)}
+            {chart.events.length === 0 && <p className="care-empty">No events recorded yet.</p>}</div>
+        </div>
+      </div>
+      <aside className="overview-side">
+        <div className="side-panel"><span className="page-eyebrow">PATIENT CONTEXT</span><h2>Shared by the patient</h2>
+          <div className="context-list">{chart.patientContext.map(c => <div className="context-chip" key={c.id}><span>{c.category.replaceAll("_", " ")}</span><strong>{c.label}</strong>{c.detail && <small>{c.detail}</small>}<small className="context-meta">{c.entered_by_role === "PATIENT" ? "Entered by patient" : "Clinician recorded"} · {relativeTime(c.recorded_at)}</small></div>)}
+            {chart.patientContext.length === 0 && <p className="care-empty">No background context shared yet.</p>}</div>
+        </div>
+        <div className="side-panel"><span className="page-eyebrow">IMAGING · {chart.imaging.length}</span><h2>Attached studies</h2>
+          {chart.imaging.map((img: ImagingRow) => <div className="enc-media" key={img.id} style={{ marginBottom: 12 }}>
+            {(img.content_type === "image/jpeg" || img.content_type === "image/png") ? <img src={nurseMediaUrl("imaging", img.id)} alt={`Chest imaging study #${img.id}`} /> : <div className="enc-media-fallback"><ScanLine size={24} /><span>{img.content_type}</span></div>}
+            <div className="enc-media-meta"><strong>{img.original_name ?? "Imaging study"}</strong><small>{img.view_position ?? "view not set"} · attached {relativeTime(img.created_at)}</small></div></div>)}
+          {chart.imaging.length === 0 && <p className="care-empty">No imaging attached.</p>}
+          <div className="inline-note"><ScanLine size={16} /> Uploads and interpretation stay with the clinician workspace.</div>
+        </div>
+        <div className="side-panel"><ShieldCheck size={22} /><span className="page-eyebrow">ROLE BOUNDARY</span><h2>What nursing can do</h2>
+          <p className="care-panel-lede"><HeartPulse size={13} /> Record vitals and lung-sound clips for assigned patients. <FileText size={13} /> Notes, diagnoses, prescriptions, status changes and patient releases are clinician-owned.</p>
+        </div>
+      </aside>
+    </div>
+  </PortalShell>;
+}

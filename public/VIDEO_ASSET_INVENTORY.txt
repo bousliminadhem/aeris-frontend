@@ -1,0 +1,100 @@
+AERIS VIDEO ASSET INVENTORY
+Updated: 5 October 2026
+Folder: web/public
+
+These names and descriptions are based on sampled frames from the actual files.
+All eight files are MP4 video-only clips (no audio stream). The stock footage
+is illustrative; it does not depict Aeris software, validated AI output, or
+verified clinical findings. License/source details were not supplied here and
+should be recorded before public launch.
+
+1. clinician-reviewing-chest-xray-film.mp4
+   Previous name: 4316868-uhd_3840_2160_30fps.mp4
+   Length / size: 12.05 seconds; 3840 x 2160.
+   Content: A masked clinician in white clothing and blue gloves holds and
+   studies a chest X-ray film against a light gray background. Wider framing
+   includes the clinician's face and the film.
+   Possible use: Clinician-facing imaging story or an imaging feature section.
+
+2. closeup-chest-xray-film-review.mp4
+   Previous name: 4316873-uhd_3840_2160_30fps.mp4
+   Length / size: 7.54 seconds; 3840 x 2160.
+   Content: A closer view of gloved hands holding and adjusting a chest X-ray
+   film; the masked clinician is partly visible. Similar setting to clip 1,
+   with tighter emphasis on the film and hands.
+   Possible use: Detail shot or transition beside imaging evidence copy.
+
+3. clinician-notes-with-digital-chest-xray.mp4
+   Previous name: 5406015-uhd_3840_2160_25fps.mp4
+   Length / size: 19.32 seconds; 3840 x 2160.
+   Content: A clinician writes in a notebook at a desk while a chest X-ray is
+   displayed on a tablet, then points toward the displayed image with a pen.
+   Possible use: Source-first clinical review or clinician documentation story.
+
+4. radiology-film-review-xray-and-scan-sheets.mp4
+   Previous name: 5724100-uhd_4096_2160_25fps.mp4
+   Length / size: 44.92 seconds; 4096 x 2160.
+   Content: A hand points across chest X-ray films. After a bright transition,
+   the clip shows a sheet of multiple cross-sectional medical scan images.
+   The scan sheet is not identified by diagnosis or modality in this inventory.
+   Possible use: An edited, shortened medical-imaging montage. Review the
+   transition and crop before placing it behind text.
+
+5. doctor-with-stethoscope-portrait.mp4
+   Previous name: 5867889-uhd_4096_2160_25fps.mp4
+   Length / size: 18.00 seconds; 4096 x 2160.
+   Content: A male doctor in a white coat adjusts a stethoscope, then faces
+   the camera and turns to the side against a blue clinical backdrop.
+   Possible use: Clinician introduction or human-centered brand section.
+
+6. radiology-workstation-lung-scan-review.mp4
+   Previous name: 6236749-uhd_3840_2160_25fps.mp4
+   Length / size: 8.44 seconds; 3840 x 2160.
+   Content: Two clinicians work at a dim diagnostic workstation. The main
+   screen displays cross-sectional chest/lung scan views under red ambient
+   light. No finding can be inferred from the display.
+   Possible use: Imaging workflow or clinician evidence review section.
+
+7. doctor-patient-imaging-consultation.mp4
+   Previous name: 7579843-uhd_4096_2160_25fps.mp4
+   Length / size: 38.84 seconds; 4096 x 2160.
+   Content: A woman clinician sits across from a patient in a bright office,
+   holds up and discusses an X-ray film, then continues the conversation.
+   Possible use: Doctor-patient communication or patient clarity section.
+
+8. aeris-abstract-teal-halo-loop.mp4
+   Previous name: aeris-atmosphere.mp4
+   Length / size: 5.00 seconds; 960 x 540.
+   Content: Original generated Aeris visual: a softly pulsing teal halo,
+   layered arc lines and tiny particles on a dark blue-green background.
+   Current use: Landing-page hero background. The source generator is
+   web/scripts/generate_hero_video.py; its output path was updated.
+
+Production note: The seven stock clips are UHD and substantially larger than
+the existing hero loop. Create optimized web versions and poster frames before
+placing them on the landing page; keep autoplay muted, honor reduced motion,
+and avoid implying the footage shows a real Aeris clinical deployment.
+
+OPTIMIZED WEB VERSIONS (5 October 2026)
+Web-ready 1920x1080 H.264 encodes and extracted poster frames now live in
+web/public/videos (clips) and web/public/videos/posters (frames). The UHD
+source files were moved out of the served public folder to assets/video-raw
+at the workspace root, so the Next.js server no longer exposes ~300 MB of raw
+stock footage. Placements wired on the landing page:
+
+- videos/intro-clinician-film.mp4  <- source 1. Intro "One encounter" section
+  background under a light scrim.
+- videos/assistant-notes-scan.mp4  <- source 3. Assistant section background
+  under a light scrim.
+- videos/people-doctor-portrait.mp4 <- source 5. Clinician people-card
+  background under a dark teal scrim.
+- videos/people-consultation.mp4   <- source 7 trimmed to the first 15s
+  (clip shows the film-holding conversation). Patient people-card background
+  under a light scrim.
+
+Reserved (not placed): source 2 closeup film review, source 4 long film/scan
+montage (contains a bright transition), source 6 dim workstation (red ambient
+light clashes with the teal brand). They remain available in assets/video-raw
+for later features. Every placed video is muted, loops, loads only while its
+section is on screen (IntersectionObserver), pauses offscreen, and renders the
+poster as a static image under prefers-reduced-motion.

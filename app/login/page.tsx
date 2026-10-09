@@ -1,0 +1,43 @@
+"use client";
+import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Eye, EyeOff, Fingerprint, ShieldCheck } from "lucide-react";
+import { AuthShell } from "@/components/auth-shell";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState(""), [password, setPassword] = useState(""), [visible, setVisible] = useState(false), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  async function submit(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      const result = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+      const body = await result.json();
+      if (!result.ok) throw new Error("We couldn't sign you in with those details. Check your email and password and try again.");
+      const role = String(body.user.role).toLowerCase();
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.replace(next?.startsWith(`/${role}`) ? next : `/${role}`);
+      router.refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "Sign in failed"); }
+    finally { setBusy(false); }
+  }
+  return <AuthShell
+    eyebrow="SECURE ACCOUNT ACCESS"
+    headline={<>Welcome back<br /><em>to clarity.</em></>}
+    sub="Your clinical workspace and care journey — protected by a personal account."
+    trust="Research prototype · Synthetic demonstration records">
+    <form onSubmit={submit} className="auth-form auth-form-full">
+      <span className="auth-glyph"><Fingerprint size={22} strokeWidth={1.7} /></span>
+      <h2>Sign in to Aeris</h2>
+      <p className="auth-lede">We will open the workspace assigned to your account.</p>
+      <label>Email address<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
+      <label>Password
+        <span className="auth-password"><input type={visible ? "text" : "password"} autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Your password" />
+          <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Hide password" : "Show password"}>{visible ? <EyeOff size={17} /> : <Eye size={17} />}</button></span>
+      </label>
+      <button type="submit" disabled={busy} className="auth-submit">{busy ? "Opening your workspace…" : <><ShieldCheck size={16} /> Sign in securely <ArrowRight size={15} /></>}</button>
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      <p className="auth-switch">New here? <Link href="/signup">Create an account <ArrowRight size={13} /></Link></p>
+    </form>
+  </AuthShell>;
+}

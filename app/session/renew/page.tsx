@@ -1,0 +1,3 @@
+"use client";
+import { useEffect } from "react";
+export default function RenewPage(){useEffect(()=>{fetch("/api/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(async response=>{if(!response.ok)throw Error("Expired");const body=await response.json();const next=new URLSearchParams(window.location.search).get("next");window.location.replace(next?.startsWith(`/${String(body.user.role).toLowerCase()}`)?next:`/${String(body.user.role).toLowerCase()}`)}).catch(()=>window.location.replace("/login"))},[]);return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",background:"#f4f8f5",color:"#295b52"}}>Restoring your secure session…</main>}

@@ -1,0 +1,463 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+/**
+ * Typed data access for the clinical core (Phase B1).
+ * All calls go through the allowlisted BFF (/api/demo/*) which forwards the
+ * caller's bearer token; the API enforces assignment/self scope server-side.
+ */
+
+export type EncounterRow = {
+  id: number;
+  patient_id: number;
+  patient_name: string;
+  birth_date: string | null;
+  occurred_at: string;
+  follow_up_at: string | null;
+  visit_type: string;
+  status: string;
+  chief_complaint: string;
+  last_event_at: string | null;
+  vitals_count: number;
+  latest_spo2: number | null;
+  nextCursor?: string | null;
+  hasMore?: boolean;
+};
+
+export type VitalRow = { id: number; observed_at: string; type: string; numeric_value: number; unit: string; source: string };
+export type NoteRow = { id: number; author: string; body: string; status: string; version: number; created_at: string };
+export type ImagingRow = { id: number; modality: string; view_position: string | null; acquired_at: string | null; original_name: string | null; content_type: string; file_size_bytes: number; note: string | null; status: string; created_at: string };
+export type AudioRow = { id: number; kind: string; body_location: string | null; recorded_at: string | null; original_name: string | null; content_type: string; file_size_bytes: number; duration_seconds: number | null; note: string | null; status: string; created_at: string };
+export type ContextRow = { id: number; category: string; label: string; detail: string | null; status: string; entered_by_role: string; version: number; recorded_at: string };
+export type EventRow = { id: number; event_type: string; label: string | null; happened_at: string; actor_name: string | null };
+export type DiagnosisRow = { id: number; description: string; code_system: string | null; code: string | null; status: string; released_at: string | null; version: number; created_at: string };
+export type PrescriptionRow = { id: number; status: string; signed_at: string | null; released_at: string | null; version: number; item_name: string; dose_text: string | null; route_text: string | null; frequency_text: string | null; duration_text: string | null; instructions: string | null };
+
+export type EncounterChart = {
+  id: number;
+  patient_id: number;
+  visit_type: string;
+  status: string;
+  chief_complaint: string;
+  plan_text: string | null;
+  follow_up_at: string | null;
+  occurred_at: string;
+  version: number;
+  patient_name: string;
+  birth_date: string | null;
+  vitals: VitalRow[];
+  notes: NoteRow[];
+  diagnoses: DiagnosisRow[];
+  prescriptions: PrescriptionRow[];
+  imaging: ImagingRow[];
+  audio: AudioRow[];
+  patientContext: ContextRow[];
+  events: EventRow[];
+};
+
+export type RosterRow = { id: number; display_name: string; birth_date: string | null; phone: string | null; preferred_language: string | null };
+export type Fiche = {
+  id: number; display_name: string; email: string; birth_date: string | null; phone: string | null;
+  preferred_language: string | null; emergency_contact_name: string | null; emergency_contact_phone: string | null;
+  context: ContextRow[];
+  encounters: { id: number; visit_type: string; status: string; chief_complaint: string; occurred_at: string }[];
+};
+
+export const STATUS_LABEL: Record<string, string> = {
+  OPEN: "Review needed",
+  REVIEWING: "Review in progress",
+  DECIDED: "Reviewed",
+  CLOSED: "Closed",
+};
+
+export const CONTEXT_LABEL: Record<string, string> = {
+  ALLERGY: "Allergy",
+  MEDICATION: "Medication",
+  CONDITION: "Condition",
+  SURGERY_HISTORY: "Surgery history",
+  FAMILY_HISTORY: "Family history",
+  SMOKING: "Smoking",
+  QUESTION: "Question for my care team",
+  CONCERN: "Concern",
+};
+
+const VITAL_UNITS: Record<string, string> = {
+  SPO2: "%", HEART_RATE: "bpm", RESP_RATE: "bpm", TEMPERATURE: "C", BP_SYSTOLIC: "mmHg", BP_DIASTOLIC: "mmHg", WEIGHT: "kg",
+};
+export const VITAL_TYPES = Object.keys(VITAL_UNITS);
+export const vitalUnit = (type: string) => VITAL_UNITS[type] ?? "";
+
+/** Transparent demo prioritization hint (documented, rule-based — never an AI score). */
+export function ruleLevel(spo2: number | null): "Elevated" | "Moderate" | "Lower" | null {
+  if (spo2 == null) return null;
+  if (spo2 <= 90) return "Elevated";
+  if (spo2 <= 94) return "Moderate";
+  return "Lower";
+}
+
+async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const response = await fetch(`/api/demo/${path}`, {
+    method,
+    headers: body instanceof FormData ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const detail = await response.json().catch(() => ({}));
+    throw new Error(detail.error ?? `API request failed (${response.status})`);
+  }
+  return response.status === 204 ? (null as T) : response.json();
+}
+
+export const mediaUrl = (resource: "imaging" | "audio", id: number) => `/api/demo/doctor/me/media/${resource}/${id}`;
+
+export function relativeTime(iso: string | null): string {
+  if (!iso) return "—";
+  const then = new Date(iso.endsWith("Z") ? iso : `${iso}Z`).getTime();
+  if (Number.isNaN(then)) return "—";
+  const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hr${hours === 1 ? "" : "s"} ago`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
+export function ageFrom(birthDate: string | null): string {
+  if (!birthDate) return "—";
+  const birth = new Date(birthDate);
+  if (Number.isNaN(birth.getTime())) return "—";
+  const years = Math.floor((Date.now() - birth.getTime()) / (365.25 * 24 * 3600 * 1000));
+  return `${years}`;
+}
+
+// ————— Doctor encounters —————
+
+export function useDoctorEncounters() {
+  const [rows, setRows] = useState<EncounterRow[]>([]);
+  const [mode, setMode] = useState<"loading" | "live" | "error">("loading");
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    setMode("loading");
+    try {
+      const data = await api<EncounterRow[]>("doctor/me/encounters");
+      setRows(data);
+      setMode("live");
+      setError("");
+    } catch (e) {
+      setRows([]);
+      setMode("error");
+      setError(e instanceof Error ? e.message : "Could not load encounters");
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  return { rows, mode, error, reload: load };
+}
+
+export type CreateEncounterInput = { patientId: number; visitType: string; chiefComplaint: string; occurredAt?: string; planText?: string };
+export const createEncounter = (input: CreateEncounterInput) =>
+  api<{ id: number }>("doctor/me/encounters", "POST", {
+    patientId: input.patientId,
+    visitType: input.visitType,
+    chiefComplaint: input.chiefComplaint,
+    occurredAt: input.occurredAt,
+    planText: input.planText,
+  });
+
+export const fetchEncounterChart = (id: string | number) => api<EncounterChart>(`doctor/me/encounters/${id}`);
+export const fetchRoster = (q?: string) => api<RosterRow[]>(`doctor/me/patients${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+export const fetchFiche = (id: string | number) => api<Fiche>(`doctor/me/patients/${id}`);
+
+export const setEncounterStatus = (id: string | number, status: string, reason?: string) =>
+  api<{ id: number; status: string }>(`doctor/me/encounters/${id}`, "PATCH", { status, reason });
+export const setEncounterPlan = (id: string | number, planText: string) =>
+  api<{ id: number }>(`doctor/me/encounters/${id}`, "PATCH", { planText });
+export const setEncounterFollowUp = (id: string | number, followUpAt: string) =>
+  api<{ id: number }>(`doctor/me/encounters/${id}`, "PATCH", { followUpAt });
+export const addEncounterNote = (id: string | number, body: string) =>
+  api<{ id: number }>(`doctor/me/encounters/${id}/notes`, "POST", { body });
+export const addEncounterVital = (id: string | number, input: { type: string; value: number; observedAt: string; source?: string }) =>
+  api<{ id: number }>(`doctor/me/encounters/${id}/vitals`, "POST", input);
+export const uploadImaging = (id: string | number, form: FormData) =>
+  api<{ id: number; status: string }>(`doctor/me/encounters/${id}/imaging`, "POST", form);
+export const uploadAudio = (id: string | number, form: FormData) =>
+  api<{ id: number; status: string }>(`doctor/me/encounters/${id}/audio`, "POST", form);
+
+export const addDiagnosis = (encounterId: string | number, description: string, code: string) =>
+  api<{ id: number }>(`doctor/me/encounters/${encounterId}/diagnoses`, "POST", { encounterId: Number(encounterId), description, codeSystem: code ? "ICD-10" : null, code: code || null, status: "WORKING" });
+export const setDiagnosisStatus = (encounterId: string | number, diagnosisId: number, description: string, code: string | null, status: "WORKING" | "CONFIRMED") =>
+  api<{ id: number }>(`doctor/me/encounters/${encounterId}/diagnoses/${diagnosisId}`, "PATCH", { encounterId: Number(encounterId), description, codeSystem: code ? "ICD-10" : null, code, status });
+export const retractDiagnosis = (encounterId: string | number, diagnosisId: number) =>
+  api<null>(`doctor/me/encounters/${encounterId}/diagnoses/${diagnosisId}`, "DELETE");
+export const releaseDiagnosis = (encounterId: string | number, diagnosisId: number) =>
+  api<{ released: boolean }>(`doctor/me/encounters/${encounterId}/diagnoses/${diagnosisId}/release`, "POST");
+export const addPrescription = (encounterId: string | number, itemName: string, instructions: string) =>
+  api<{ id: number }>(`doctor/me/encounters/${encounterId}/prescriptions`, "POST", { encounterId: Number(encounterId), itemName, instructions });
+export const signPrescription = (encounterId: string | number, prescriptionId: number) =>
+  api<{ status: string }>(`doctor/me/encounters/${encounterId}/prescriptions/${prescriptionId}/sign`, "POST");
+export const voidPrescription = (encounterId: string | number, prescriptionId: number) =>
+  api<null>(`doctor/me/encounters/${encounterId}/prescriptions/${prescriptionId}`, "DELETE");
+export const releasePrescription = (encounterId: string | number, prescriptionId: number) =>
+  api<{ released: boolean }>(`doctor/me/encounters/${encounterId}/prescriptions/${prescriptionId}/release`, "POST");
+export const releaseSummary = (encounterId: string | number, summary: string) =>
+  api<{ id: number }>(`doctor/me/encounters/${encounterId}/release`, "POST", { summary });
+export const reassignEncounter = (encounterId: string | number, newDoctorId: number, reason: string) =>
+  api<{ id: number; doctorId: number }>(`doctor/me/encounters/${encounterId}/reassign`, "POST", { newDoctorId, reason });
+
+// ————— Patient fiche context —————
+
+export function usePatientContext() {
+  const [entries, setEntries] = useState<ContextRow[]>([]);
+  const [mode, setMode] = useState<"loading" | "live" | "error">("loading");
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    setMode("loading");
+    try {
+      setEntries(await api<ContextRow[]>("patient/me/context"));
+      setMode("live");
+      setError("");
+    } catch (e) {
+      setEntries([]);
+      setMode("error");
+      setError(e instanceof Error ? e.message : "Could not load your background");
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const add = async (category: string, label: string, detail: string) => {
+    await api("patient/me/context", "POST", { category, label, detail });
+    await load();
+  };
+  const edit = async (id: number, patch: { label?: string; detail?: string; status?: string }) => {
+    await api(`patient/me/context/${id}`, "PATCH", { status: "ACTIVE", ...patch });
+    await load();
+  };
+  const retract = async (id: number) => {
+    await api(`patient/me/context/${id}`, "DELETE");
+    await load();
+  };
+  return { entries, mode, error, reload: load, add, edit, retract };
+}
+
+// ————— Doctor digest (needs-attention counters) —————
+
+export type DigestEvent = { id: number; encounter_id: number; event_type: string; label: string | null; happened_at: string; actor_name: string | null };
+export type DoctorDigest = {
+  appointmentsRequested: number;
+  encountersOpen: number;
+  encountersReviewing: number;
+  encountersDecided: number;
+  patientsAssigned: number;
+  patientContextRecent: number;
+  events: DigestEvent[];
+};
+export const fetchDigest = () => api<DoctorDigest>("doctor/me/digest");
+
+// ————— Note templates —————
+
+export type NoteTemplate = { id: number; title: string; body: string; visit_type: string | null; shared: number; created_at: string };
+export const fetchNoteTemplates = (visitType?: string) =>
+  api<NoteTemplate[]>(`doctor/me/note-templates${visitType ? `?visitType=${encodeURIComponent(visitType)}` : ""}`);
+export const createNoteTemplate = (input: { title: string; body: string; visitType?: string }) =>
+  api<{ id: number }>("doctor/me/note-templates", "POST", input);
+
+// ————— Nursing workspace (limited role) —————
+
+export function useNurseEncounters() {
+  const [rows, setRows] = useState<EncounterRow[]>([]);
+  const [mode, setMode] = useState<"loading" | "live" | "error">("loading");
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    setMode("loading");
+    try {
+      setRows(await api<EncounterRow[]>("nurse/me/encounters"));
+      setMode("live");
+      setError("");
+    } catch (e) {
+      setRows([]);
+      setMode("error");
+      setError(e instanceof Error ? e.message : "Could not load encounters");
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  return { rows, mode, error, reload: load };
+}
+export const fetchNurseChart = (id: string | number) => api<EncounterChart>(`nurse/me/encounters/${id}`);
+export const nurseAddVital = (id: string | number, input: { type: string; value: number; observedAt: string; source?: string }) =>
+  api<{ id: number }>(`nurse/me/encounters/${id}/vitals`, "POST", input);
+export const nurseUploadAudio = (id: string | number, form: FormData) =>
+  api<{ id: number; status: string }>(`nurse/me/encounters/${id}/audio`, "POST", form);
+export const nurseMediaUrl = (resource: "imaging" | "audio", id: number) => `/api/demo/nurse/me/media/${resource}/${id}`;
+
+// ————— Availability engine (weekly rules + unavailability + slot board) —————
+
+export type AvailabilityRule = { id: number; weekday: number; start_minute: number; end_minute: number; slot_minutes: number; zone_id: string; effective_from: string | null; effective_to: string | null; state: string; version: number };
+export type Unavailability = { id: number; starts_at_utc: string; ends_at_utc: string; reason: string | null; created_at: string };
+export type BoardSlot = { id: number; starts_at_utc: string; ends_at_utc: string; state: string; booked_status: string | null };
+export type AvailabilityBoard = { horizonDays: number; rules: AvailabilityRule[]; unavailability: Unavailability[]; slots: BoardSlot[] };
+
+export const fetchAvailability = () => api<AvailabilityBoard>("doctor/me/availability");
+export type DaySlot = { id: number; starts_at_utc: string; ends_at_utc: string; state: string; booked_status: string | null; booked_patient: string | null };
+export type DaySlots = { date: string; slots: DaySlot[] };
+export const fetchAvailabilityDay = (date: string) => api<DaySlots>(`doctor/me/availability/day?date=${encodeURIComponent(date)}`);
+export const toggleSlotState = (id: number, state: "OPEN" | "BLOCKED") =>
+  api<{ id: number; state: string }>(`doctor/me/slots/${id}/state`, "PATCH", { state });
+export const batchSlotState = (ids: number[], state: "OPEN" | "BLOCKED") =>
+  api<{ updated: number[]; skipped: { id: string; reason: string }[] }>("doctor/me/slots/batch-state", "POST", { ids, state });
+export const addAvailabilityRule = (input: { weekday: number; startMinute: number; endMinute: number; slotMinutes: number; zoneId: string; effectiveFrom?: string; effectiveTo?: string }) =>
+  api<{ id: number; generated: number }>("doctor/me/availability/rules", "POST", input);
+export const setAvailabilityRuleState = (id: number, state: "ACTIVE" | "PAUSED") =>
+  api<{ id: number; generated: number }>(`doctor/me/availability/rules/${id}`, "PATCH", { state });
+export const deleteAvailabilityRule = (id: number) => api<null>(`doctor/me/availability/rules/${id}`, "DELETE");
+export const addUnavailability = (input: { startsAt: string; endsAt: string; reason?: string }) =>
+  api<{ id: number; blockedSlots: number }>("doctor/me/availability/unavailability", "POST", input);
+export const deleteUnavailability = (id: number) => api<{ id: number; reopenedSlots: number }>(`doctor/me/availability/unavailability/${id}`, "DELETE");
+
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+export const minuteToTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+// ————— Refill requests, notifications, printable records —————
+
+export type RefillRow = { id: number; medication_name: string; note: string | null; status: string; decision_note: string | null; decided_at: string | null; created_at: string; doctor_name?: string; patient_name?: string };
+export const refillLabel: Record<string, string> = { REQUESTED: "Requested", APPROVED: "Approved", DENIED: "Declined", FULFILLED: "Fulfilled" };
+
+export function usePatientRefills() {
+  const [rows, setRows] = useState<RefillRow[]>([]);
+  const [mode, setMode] = useState<"loading" | "live" | "error">("loading");
+  const load = useCallback(async () => {
+    setMode("loading");
+    try { setRows(await api<RefillRow[]>("patient/me/refills")); setMode("live"); }
+    catch { setRows([]); setMode("error"); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const request = async (doctorId: number, medicationName: string, note?: string) => {
+    await api("patient/me/refills", "POST", { doctorId, medicationName, note });
+    await load();
+  };
+  return { rows, mode, reload: load, request };
+}
+
+export function useDoctorRefillInbox() {
+  const [rows, setRows] = useState<RefillRow[]>([]);
+  const [mode, setMode] = useState<"loading" | "live" | "error">("loading");
+  const load = useCallback(async () => {
+    setMode("loading");
+    try { setRows(await api<RefillRow[]>("doctor/me/refills")); setMode("live"); }
+    catch { setRows([]); setMode("error"); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const decide = async (id: number, action: "APPROVE" | "DENY" | "FULFILL", note?: string) => {
+    await api(`doctor/me/refills/${id}`, "PATCH", { action, note });
+    await load();
+  };
+  return { rows, mode, reload: load, decide };
+}
+
+export type NotificationItem = { id: number; kind: string; title: string; body: string | null; unread: number; created_at: string };
+export function useNotifications(role: "patient" | "doctor") {
+  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [mode, setMode] = useState<"loading" | "live" | "error">("loading");
+  const load = useCallback(async () => {
+    setMode("loading");
+    try {
+      const box = await api<{ unreadCount: number; items: NotificationItem[] }>(`${role}/me/notifications`);
+      setItems(box.items); setUnreadCount(box.unreadCount); setMode("live");
+    } catch { setItems([]); setUnreadCount(0); setMode("error"); }
+  }, [role]);
+  useEffect(() => { load(); }, [load]);
+  const markRead = async (id: number) => { await api(`${role}/me/notifications/${id}/read`, "PATCH", {}); await load(); };
+  const markAll = async () => { await api(`${role}/me/notifications/read-all`, "POST", {}); await load(); };
+  return { items, unreadCount, mode, reload: load, markRead, markAll };
+}
+
+export type PatientRecords = {
+  summaries: { release_id: number; encounter_id: number; summary_text: string; released_at: string }[];
+  diagnoses: { description: string; code_system: string | null; code: string | null; created_at: string }[];
+  prescriptions: { item_name: string; dose_text: string | null; route_text: string | null; frequency_text: string | null; duration_text: string | null; instructions: string | null; signed_at: string }[];
+};
+export const fetchPatientRecords = () => api<PatientRecords>("patient/me/records");
+export const printRecordUrl = (releaseId: number) => `/api/demo/patient/me/records/${releaseId}/print`;
+
+// ————— Patient care discovery, health log & symptom guide —————
+
+export type DirectoryDoctor = {
+  id: number; name: string; specialty: string; public_bio: string | null; languages: string | null;
+  location_label: string | null; clinic_name: string | null; city: string | null;
+  latitude: number | null; longitude: number | null; accepting_requests: boolean;
+  rating_average: number | null; rating_total: number | null;
+  next_available?: string | null; open_week?: number; has_avatar?: boolean;
+};
+export type DoctorReview = { stars: number; author_label: string; comment: string; created_at: string };
+export type DetailSlot = { id: number; starts_at_utc: string; ends_at_utc: string };
+export type DoctorDetails = DirectoryDoctor & { reviews: DoctorReview[]; slots: DetailSlot[] };
+export const formatNextOpen = (iso: string) => {
+  const d = new Date(iso.endsWith("Z") ? iso : `${iso}Z`);
+  const today = new Date(); const isToday = d.toDateString() === today.toDateString();
+  const isTomorrow = d.toDateString() === new Date(today.getTime() + 86400000).toDateString();
+  const time = d.toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
+  if (isToday) return `today ${time}`;
+  if (isTomorrow) return `tom ${time}`;
+  return `${d.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" })} ${time}`;
+};
+export const fetchPatientDirectory = () => api<DirectoryDoctor[]>("doctors/me/directory");
+export const fetchDoctorDetails = (id: string | number) => api<DoctorDetails>(`doctors/${id}/details`);
+export const bookSlot = (slotId: number, reason: string) =>
+  api<{ id: number }>("patient/me/appointments", "POST", { slotId, reason });
+
+export const haversineKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 10) / 10;
+};
+
+export type PatientVitalRow = { id: number; type: string; numeric_value: number; unit: string; device_note: string | null; shared: number; recorded_at: string };
+export const PATIENT_VITAL_TYPES = ["SPO2", "HEART_RATE", "RESP_RATE", "TEMPERATURE", "WEIGHT"] as const;
+export const patientVitalUnit = (type: string) => ({ SPO2: "%", HEART_RATE: "bpm", RESP_RATE: "bpm", TEMPERATURE: "C", WEIGHT: "kg" }[type] ?? "");
+export function usePatientVitals() {
+  const [rows, setRows] = useState<PatientVitalRow[]>([]);
+  const [mode, setMode] = useState<"loading" | "live" | "error">("loading");
+  const load = useCallback(async () => {
+    setMode("loading");
+    try { setRows(await api<PatientVitalRow[]>("patient/me/vitals")); setMode("live"); }
+    catch { setRows([]); setMode("error"); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const add = async (input: { type: string; value: number; recordedAt: string; deviceNote?: string }) => {
+    await api("patient/me/vitals", "POST", input);
+    await load();
+  };
+  const remove = async (id: number) => { await api(`patient/me/vitals/${id}`, "DELETE"); await load(); };
+  return { rows, mode, reload: load, add, remove };
+}
+
+export type GuidanceReport = {
+  urgency: "urgent" | "soon" | "routine"; headline: string; guidance: string[]; education: string[];
+  symptomsReported: string[]; durationDays: number; vitalsSnapshot: Record<string, number> | null;
+  ruleVersion: string; disclaimer: string;
+};
+export type PatientReportRow = { id: number; kind: string; report_json: GuidanceReport; rule_version: string; status: string; created_at: string; shared_at: string | null; shared_with: string | null };
+export const runSymptomCheck = (input: { symptoms: string[]; durationDays: number; note?: string }) =>
+  api<{ id: number; report: GuidanceReport }>("patient/me/reports/symptom-check", "POST", input);
+export const fetchPatientReports = () => api<PatientReportRow[]>("patient/me/reports");
+export const shareReport = (id: number, doctorId?: number) =>
+  api<{ id: number; status: string; sharedWith: number }>(`patient/me/reports/${id}/share`, "POST", { doctorId });
+
+export const SYMPTOM_LABEL: Record<string, string> = {
+  BREATHLESSNESS_REST: "Breathless at rest",
+  BREATHLESSNESS_EXERTION: "Breathless on effort",
+  COUGH_DRY: "Dry cough",
+  COUGH_PRODUCTIVE: "Cough with mucus",
+  FEVER: "Fever",
+  CHEST_PAIN: "Chest pain",
+  WHEEZING: "Wheezing",
+  FATIGUE: "Unusual fatigue",
+  NIGHT_SWEATS: "Night sweats",
+  SPUTUM: "Bringing up mucus",
+};
+
+export type SharedReportRow = { id: number; kind: string; status: string; urgency: string; headline: string; created_at: string; patient_name: string };
+export type SharedReportDetail = { id: number; kind: string; input_json: { symptoms: string[]; durationDays: number; note: string | null }; report_json: GuidanceReport; rule_version: string; status: string; created_at: string; patient_name: string };
+export const fetchDoctorSharedReports = () => api<SharedReportRow[]>("doctor/me/patient-reports");
+export const fetchSharedReport = (id: number) => api<SharedReportDetail>(`doctor/me/patient-reports/${id}`);
