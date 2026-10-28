@@ -4,10 +4,10 @@ import { apiBase, rejectCrossOrigin } from "@/lib/auth-server";
 const allowed = [
   /^doctors(?:\/me\/directory|\/\d+\/(?:slots|details))?$/,
   /^patient\/me\/(?:appointments(?:\/\d+)?|records(?:\/\d+\/print)?|context(?:\/\d+)?|refills|care-team|vitals(?:\/\d+)?|reports(?:\/symptom-check|\/\d+\/(?:share|report\.pdf))?|notifications(?:\/read-all|\/\d+\/read)?|assistant)$/,
-  /^doctor\/me\/(?:appointments(?:\/\d+)?|slots(?:\/(?:\d+(?:\/state)?|batch-state))?|patients(?:\/\d+)?(?:\/fiche\.pdf)?|digest|note-templates(?:\/\d+)?|availability(?:\/rules(?:\/\d+)?|\/unavailability(?:\/\d+)?|\/day)?|refills(?:\/\d+)?|notifications(?:\/read-all|\/\d+\/read)?|patient-reports(?:\/\d+(?:\/report\.pdf)?)?|encounters(?:\/\d+(?:\/(?:release|reassign|notes|vitals|imaging|audio|diagnostic\.pdf|brief))?)?|media\/(?:imaging|audio)\/\d+|diagnoses(?:\/\d+(?:\/release)?)?|prescriptions(?:\/\d+(?:\/(?:sign|release))?)?|assistant)$/,
-  /^account\/(?:me(?:\/(?:avatar|publish|completion))?|avatar\/\d+)$/,
+  /^doctor\/me\/(?:appointments(?:\/\d+)?|slots(?:\/(?:\d+(?:\/state)?|batch-state))?|patients(?:\/\d+)?(?:\/fiche\.pdf)?|digest|note-templates(?:\/\d+)?|availability(?:\/rules(?:\/\d+)?|\/unavailability(?:\/\d+)?|\/day)?|refills(?:\/\d+)?|notifications(?:\/read-all|\/\d+\/read)?|patient-reports(?:\/\d+(?:\/report\.pdf)?)?|media\/(?:imaging|audio)\/\d+|diagnoses(?:\/\d+(?:\/release)?)?|prescriptions(?:\/\d+(?:\/(?:sign|release))?)?|notes\/\d+\/entities|encounters(?:\/\d+(?:\/(?:release|reassign|notes|vitals|imaging|audio|diagnostic\.pdf|brief|entities))?)?|assistant)$/,
+  /^account\/(?:me(?:\/(?:avatar|publish|completion))?|avatar\/\d+|password-(?:reset|confirm))$/,
   /^nurse\/me\/(?:encounters(?:\/\d+)?(?:\/(?:vitals|audio))?|media\/(?:imaging|audio)\/\d+)$/,
-  /^admin\/(?:users(?:\/\d+\/status)?|audit(?:\/export)?|specialties(?:\/\d+)?|assistant)$/,
+  /^admin\/(?:users(?:\/\d+\/status)?|audit(?:\/export)?|specialties(?:\/\d+)?|guidelines(?:\/\d+(?:\/(?:import|chunks))?)?|guidelines\/chunks\/\d+|assistant)$/,
 ];
 const allowedMethods = new Set(["GET", "POST", "PATCH", "DELETE"]);
 

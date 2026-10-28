@@ -6,7 +6,7 @@ import { ArrowLeft, Check, HeartPulse } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
 
 const REQUIREMENTS = [
-  { id: "len", label: "At least 10 characters", test: (pw: string) => pw.length >= 10 },
+  { id: "len", label: "At least 12 characters", test: (pw: string) => pw.length >= 12 },
   { id: "upper", label: "An uppercase letter", test: (pw: string) => /[A-Z]/.test(pw) },
   { id: "lower", label: "A lowercase letter", test: (pw: string) => /[a-z]/.test(pw) },
   { id: "digit", label: "A number", test: (pw: string) => /\d/.test(pw) },
@@ -16,7 +16,7 @@ const REQUIREMENTS = [
 function strength(pw: string): { score: number; label: string } {
   if (!pw) return { score: 0, label: "Empty" };
   const passed = REQUIREMENTS.filter(r => r.test(pw)).length;
-  const label = pw.length < 10 || passed <= 2 ? "Weak" : passed === 3 || passed === 4 ? "Fair" : passed === 5 && pw.length < 14 ? "Strong" : "Excellent";
+  const label = pw.length < 12 || passed <= 2 ? "Weak" : passed === 3 || passed === 4 ? "Fair" : passed === 5 && pw.length < 14 ? "Strong" : "Excellent";
   return { score: passed, label };
 }
 

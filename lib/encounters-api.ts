@@ -34,6 +34,12 @@ export type EventRow = { id: number; event_type: string; label: string | null; h
 export type DiagnosisRow = { id: number; description: string; code_system: string | null; code: string | null; status: string; released_at: string | null; version: number; created_at: string };
 export type PrescriptionRow = { id: number; status: string; signed_at: string | null; released_at: string | null; version: number; item_name: string; dose_text: string | null; route_text: string | null; frequency_text: string | null; duration_text: string | null; instructions: string | null };
 
+export type NoteEntityRow = {
+  id: number; note_id: number; entity_type: string; text: string; normalized: string | null;
+  negation: number | boolean; uncertainty: number | boolean; temporality: string | null; section: string | null;
+  start_offset: number | null; end_offset: number | null; confidence: number | null; model_version: string;
+};
+
 export type EncounterChart = {
   id: number;
   patient_id: number;
@@ -54,6 +60,7 @@ export type EncounterChart = {
   audio: AudioRow[];
   patientContext: ContextRow[];
   events: EventRow[];
+  noteEntities?: NoteEntityRow[];
 };
 
 export type RosterRow = { id: number; display_name: string; birth_date: string | null; phone: string | null; preferred_language: string | null };
@@ -186,21 +193,21 @@ export const uploadAudio = (id: string | number, form: FormData) =>
   api<{ id: number; status: string }>(`doctor/me/encounters/${id}/audio`, "POST", form);
 
 export const addDiagnosis = (encounterId: string | number, description: string, code: string) =>
-  api<{ id: number }>(`doctor/me/encounters/${encounterId}/diagnoses`, "POST", { encounterId: Number(encounterId), description, codeSystem: code ? "ICD-10" : null, code: code || null, status: "WORKING" });
+  api<{ id: number }>("doctor/me/diagnoses", "POST", { encounterId: Number(encounterId), description, codeSystem: code ? "ICD-10" : null, code: code || null, status: "WORKING" });
 export const setDiagnosisStatus = (encounterId: string | number, diagnosisId: number, description: string, code: string | null, status: "WORKING" | "CONFIRMED") =>
-  api<{ id: number }>(`doctor/me/encounters/${encounterId}/diagnoses/${diagnosisId}`, "PATCH", { encounterId: Number(encounterId), description, codeSystem: code ? "ICD-10" : null, code, status });
-export const retractDiagnosis = (encounterId: string | number, diagnosisId: number) =>
-  api<null>(`doctor/me/encounters/${encounterId}/diagnoses/${diagnosisId}`, "DELETE");
-export const releaseDiagnosis = (encounterId: string | number, diagnosisId: number) =>
-  api<{ released: boolean }>(`doctor/me/encounters/${encounterId}/diagnoses/${diagnosisId}/release`, "POST");
+  api<{ id: number }>(`doctor/me/diagnoses/${diagnosisId}`, "PATCH", { encounterId: Number(encounterId), description, codeSystem: code ? "ICD-10" : null, code, status });
+export const retractDiagnosis = (diagnosisId: number) =>
+  api<null>(`doctor/me/diagnoses/${diagnosisId}`, "DELETE");
+export const releaseDiagnosis = (diagnosisId: number) =>
+  api<{ released: boolean }>(`doctor/me/diagnoses/${diagnosisId}/release`, "POST");
 export const addPrescription = (encounterId: string | number, itemName: string, instructions: string) =>
-  api<{ id: number }>(`doctor/me/encounters/${encounterId}/prescriptions`, "POST", { encounterId: Number(encounterId), itemName, instructions });
-export const signPrescription = (encounterId: string | number, prescriptionId: number) =>
-  api<{ status: string }>(`doctor/me/encounters/${encounterId}/prescriptions/${prescriptionId}/sign`, "POST");
-export const voidPrescription = (encounterId: string | number, prescriptionId: number) =>
-  api<null>(`doctor/me/encounters/${encounterId}/prescriptions/${prescriptionId}`, "DELETE");
-export const releasePrescription = (encounterId: string | number, prescriptionId: number) =>
-  api<{ released: boolean }>(`doctor/me/encounters/${encounterId}/prescriptions/${prescriptionId}/release`, "POST");
+  api<{ id: number }>("doctor/me/prescriptions", "POST", { encounterId: Number(encounterId), itemName, instructions });
+export const signPrescription = (prescriptionId: number) =>
+  api<{ status: string }>(`doctor/me/prescriptions/${prescriptionId}/sign`, "POST");
+export const voidPrescription = (prescriptionId: number) =>
+  api<null>(`doctor/me/prescriptions/${prescriptionId}`, "DELETE");
+export const releasePrescription = (prescriptionId: number) =>
+  api<{ released: boolean }>(`doctor/me/prescriptions/${prescriptionId}/release`, "POST");
 export const releaseSummary = (encounterId: string | number, summary: string) =>
   api<{ id: number }>(`doctor/me/encounters/${encounterId}/release`, "POST", { summary });
 export const reassignEncounter = (encounterId: string | number, newDoctorId: number, reason: string) =>
@@ -405,6 +412,53 @@ export const fetchPatientDirectory = () => api<DirectoryDoctor[]>("doctors/me/di
 export const fetchDoctorDetails = (id: string | number) => api<DoctorDetails>(`doctors/${id}/details`);
 export const bookSlot = (slotId: number, reason: string) =>
   api<{ id: number }>("patient/me/appointments", "POST", { slotId, reason });
+
+// ----- Appointments (live, both roles) -------------------------------------
+export type DoctorAppointmentRow = {
+  id: number; patient_id: number; patient_name: string; slot_id: number;
+  starts_at_utc: string; ends_at_utc: string; status: string; reason: string | null;
+  clinician_note: string | null; proposed_at_utc: string | null; updated_at: string;
+};
+export type PatientAppointmentRow = {
+  id: number; doctor_id: number; doctor_name: string; slot_id: number;
+  starts_at_utc: string; ends_at_utc: string; status: string; reason: string | null;
+  clinician_note: string | null; proposed_at_utc: string | null; updated_at: string;
+};
+export type DoctorSlotRow = { id: number; starts_at_utc: string; ends_at_utc: string; zone_id: string | null; state: string; version: number };
+export type CareTeamMember = { id: number; display_name: string; specialty: string | null; location_label: string | null };
+
+export const fetchDoctorAppointments = () => api<DoctorAppointmentRow[]>("doctor/me/appointments");
+export const fetchPatientAppointments = () => api<PatientAppointmentRow[]>("patient/me/appointments");
+export const fetchDoctorSlots = () => api<DoctorSlotRow[]>("doctor/me/slots");
+export const fetchCareTeam = () => api<CareTeamMember[]>("patient/me/care-team");
+
+export const doctorAppointmentDecision = (
+  id: number,
+  action: "CONFIRM" | "DECLINE" | "COMPLETE" | "PROPOSE",
+  options?: { proposedSlotId?: number; note?: string },
+) => api<{ id: number; status: string }>(`doctor/me/appointments/${id}`, "PATCH", { action, ...options });
+
+export const patientAppointmentDecision = (
+  id: number,
+  action: "CANCEL" | "ACCEPT_PROPOSAL" | "REJECT_PROPOSAL" | "PROPOSE",
+  options?: { proposedSlotId?: number; note?: string },
+) => api<{ id: number; status: string }>(`patient/me/appointments/${id}`, "PATCH", { action, ...options });
+
+export const formatSlotDate = (iso: string) =>
+  new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+    .format(new Date(iso.endsWith("Z") ? iso : `${iso}Z`));
+
+export const APPOINTMENT_STATUS_LABEL: Record<string, string> = {
+  REQUESTED: "Requested",
+  CONFIRMED: "Confirmed",
+  RESCHEDULE_PROPOSED: "New time proposed",
+  DECLINED: "Declined",
+  CANCELED: "Canceled",
+  COMPLETED: "Completed",
+};
+
+export const appointmentStatusClass = (status: string) =>
+  `care-status ${status.toLowerCase().replaceAll("_", "-")}`;
 
 export const haversineKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;

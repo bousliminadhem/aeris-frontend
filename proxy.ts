@@ -7,4 +7,4 @@ export function proxy(request:NextRequest){
   }
   return NextResponse.next();
 }
-export const config={matcher:["/doctor/:path*","/patient/:path*","/admin/:path*","/nurse/:path*","/onboarding/:path*"]};
+export const config={matcher:["/doctor/:path*","/patient/:path*","/admin/:path*","/nurse/:path*","/onboarding/:path*","/reset/:path*"]};

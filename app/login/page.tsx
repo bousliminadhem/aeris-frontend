@@ -36,8 +36,8 @@ export default function LoginPage() {
           <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Hide password" : "Show password"}>{visible ? <EyeOff size={17} /> : <Eye size={17} />}</button></span>
       </label>
       <button type="submit" disabled={busy} className="auth-submit">{busy ? "Opening your workspace…" : <><ShieldCheck size={16} /> Sign in securely <ArrowRight size={15} /></>}</button>
-      {error && <p className="auth-error" role="alert">{error}</p>}
-      <p className="auth-switch">New here? <Link href="/signup">Create an account <ArrowRight size={13} /></Link></p>
+            {error && <p className="auth-error" role="alert">{error}</p>}
+      <p className="auth-switch"><Link href="/reset">Forgot your password?</Link> · New here? <Link href="/signup">Create an account <ArrowRight size={13} /></Link></p>
     </form>
   </AuthShell>;
 }

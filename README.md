@@ -4,6 +4,8 @@
 
 **Aeris** is a working-name frontend prototype for the acute respiratory triage project. It includes a video-led landing page and clinician, patient, and admin portals. All identities and records are synthetic. Scheduling and the seeded clinical chart can connect to the local Spring Boot/MySQL demo; the original triage evidence and chat remain scripted fixtures. No trained model or live patient-data connection exists.
 
+**Team runbook:** see pi/docs/TEAM_HANDOFF.md (clone → seed → run, ports, troubleshooting).
+
 ## Run locally
 
 ```powershell

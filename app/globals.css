@@ -138,3 +138,7 @@
 .auth-form-full input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.85) sepia(.2) saturate(2) hue-rotate(96deg)}
 .auth-form-full .auth-error{color:#f6c9be;border-color:rgba(244,201,190,.3);background:rgba(158,68,58,.22)}
 .auth-form-full ::placeholder{color:#74968c}
+
+/* ————— Accessibility: visible focus everywhere ————— */
+:focus-visible{outline:2px solid #256d5b!important;outline-offset:2px;border-radius:4px}
+.auth-form-full :focus-visible{outline-color:#8fd9c8!important}

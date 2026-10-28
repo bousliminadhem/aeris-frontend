@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Activity, ArrowLeft, Bell, CalendarDays, ChevronDown, ClipboardList, Clock3, FileHeart, HeartPulse, LayoutDashboard, LogOut, MessageCircle, Search, Shield, Sparkles, UserRound, Users } from "lucide-react";
+import { Activity, ArrowLeft, BookOpen, Bell, CalendarDays, ChevronDown, ClipboardList, Clock3, FileHeart, HeartPulse, LayoutDashboard, LogOut, MessageCircle, Search, Shield, Sparkles, UserRound, Users } from "lucide-react";
 import { Brand } from "./brand";
 
 type Portal = "doctor" | "patient" | "admin" | "nurse";
@@ -11,7 +11,7 @@ const config = {
   doctor: { title: "Clinician workspace", person: "Dr. Elena Park", role: "Emergency medicine", links: [{ href: "/doctor", label: "Triage queue", icon: LayoutDashboard }, { href: "/doctor/appointments", label: "Appointments", icon: CalendarDays }, { href: "/doctor/availability", label: "Availability", icon: Clock3 }, { href: "/doctor/patients", label: "Patient records", icon: FileHeart }, { href: "/doctor/ai/assistant", label: "Clinical assistant", icon: MessageCircle }] },
   patient: { title: "Patient portal", person: "Maya Laurent", role: "Demo patient", links: [{ href: "/patient", label: "Overview", icon: HeartPulse }, { href: "/patient/doctors", label: "Find a doctor", icon: Search }, { href: "/patient/appointments", label: "Appointments", icon: CalendarDays }, { href: "/patient/vitals", label: "Health log", icon: Activity }, { href: "/patient/checker", label: "Symptom guide", icon: Sparkles }, { href: "/patient/records", label: "My records", icon: FileHeart }, { href: "/patient/assistant", label: "My assistant", icon: MessageCircle }] },
   nurse: { title: "Nursing workspace", person: "Nursing team", role: "Assigned patients", links: [{ href: "/nurse", label: "Encounter queue", icon: Activity }] },
-  admin: { title: "Admin console", person: "Alex Morgan", role: "Workspace admin", links: [{ href: "/admin", label: "Overview", icon: LayoutDashboard }, { href: "/admin#models", label: "Model status", icon: Activity }, { href: "/admin#users", label: "Users & roles", icon: Users }, { href: "/admin#audit", label: "Audit log", icon: ClipboardList }] },
+  admin: { title: "Admin console", person: "Alex Morgan", role: "Workspace admin", links: [{ href: "/admin", label: "Overview", icon: LayoutDashboard }, { href: "/admin#models", label: "Model status", icon: Activity }, { href: "/admin#users", label: "Users & roles", icon: Users }, { href: "/admin#audit", label: "Audit log", icon: ClipboardList }, { href: "/admin/guidelines", label: "Guideline corpus", icon: BookOpen }] },
 };
 
 export function PortalShell({ portal, children }: { portal: Portal; children: React.ReactNode }) {

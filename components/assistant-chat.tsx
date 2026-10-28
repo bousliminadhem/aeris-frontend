@@ -40,7 +40,7 @@ export function AssistantChat({
   }
 
   return <div className={compact ? "gchat compact" : "gchat"}>
-    <div className="gchat-thread">
+    <div className="gchat-thread" aria-live="polite" aria-relevant="additions">
       <div className="assistant-message"><span className="assistant-avatar">✳</span><p>{firstMessage}</p></div>
       {messages.map((m, i) => m.sender === "USER"
         ? <div className="user-message" key={i}>{m.content}</div>
