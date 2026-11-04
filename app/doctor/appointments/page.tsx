@@ -9,7 +9,7 @@ import {
   doctorAppointmentDecision,
   fetchDoctorAppointments,
   fetchDoctorSlots,
-  formatSlotDate,
+  formatSlotDate, slotMeta,
   type DoctorAppointmentRow,
   type DoctorSlotRow,
 } from "@/lib/encounters-api";
@@ -93,7 +93,7 @@ export default function DoctorAppointmentsPage() {
         <div className="appointment-date">
           <CalendarDays size={20} />
           <strong>{formatSlotDate(row.starts_at_utc)}</strong>
-          <span>30 min · UTC</span>
+          <span>{slotMeta(row.starts_at_utc, row.ends_at_utc)}</span>
         </div>
         <div className="appointment-main">
           <span className={appointmentStatusClass(row.status)}>{APPOINTMENT_STATUS_LABEL[row.status] ?? row.status}</span>

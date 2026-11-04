@@ -1,24 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { CircleDot, Loader2, Send, Sparkles } from "lucide-react";
+import { CircleDot, Loader2, MessageSquareShare, Send, Sparkles } from "lucide-react";
 
 export type Citation = { id: string; label: string; detail: string };
-export type ChatMessage = { sender: "USER" | "ASSISTANT"; content: string; citations?: Citation[]; model?: string };
+export type ChatMessage = { sender: "USER" | "ASSISTANT"; content: string; citations?: Citation[]; model?: string; messageId?: number; removed?: number };
 
 /**
  * Shared grounded chat UI. All personas go through the same backend contract:
  * scoped context packet + persona prompt + citations + persisted provenance.
  */
 export function AssistantChat({
-  post, starters, scopeNote, composeLabel, firstMessage, onCitation, compact = false,
+  post, starters, scopeNote, composeLabel, firstMessage, onCitation, onShare, shareLabel = "Ask my doctor about this", compact = false,
 }: {
-  post: (message: string) => Promise<{ answer: string; citations: Citation[]; model: string }>;
+  post: (message: string) => Promise<{ answer: string; citations: Citation[]; model: string; messageId?: number; unverifiedCitationsRemoved?: number }>;
   starters: string[];
   scopeNote: string;
   composeLabel: string;
   firstMessage: string;
   onCitation?: (label: string) => void;
+  /** Offered under each persisted answer, e.g. to send it to the care team. */
+  onShare?: (messageId: number) => void;
+  shareLabel?: string;
   compact?: boolean;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -33,7 +36,7 @@ export function AssistantChat({
     setMessages(prev => [...prev, { sender: "USER", content: text }]);
     try {
       const reply = await post(text);
-      setMessages(prev => [...prev, { sender: "ASSISTANT", content: reply.answer, citations: reply.citations, model: reply.model }]);
+      setMessages(prev => [...prev, { sender: "ASSISTANT", content: reply.answer, citations: reply.citations, model: reply.model, messageId: reply.messageId, removed: reply.unverifiedCitationsRemoved }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The assistant could not answer right now.");
     } finally { setBusy(false); }
@@ -50,7 +53,9 @@ export function AssistantChat({
             <button key={c.id} type="button" className="gchip" title={c.detail} onClick={() => onCitation?.(c.label)}>
               <CircleDot size={12} /> {c.label} · {c.id}
             </button>)}</div>}
+          {m.removed ? <small className="context-meta">{m.removed} citation{m.removed === 1 ? "" : "s"} that did not match a source {m.removed === 1 ? "was" : "were"} removed.</small> : null}
           {m.model && <small className="context-meta">{m.model} · grounded · clinician review advised</small>}
+          {onShare && m.messageId != null && <button type="button" className="share-answer" onClick={() => onShare(m.messageId!)}><MessageSquareShare size={13}/> {shareLabel}</button>}
         </div></div>)}
       {busy && <div className="assistant-message"><span className="assistant-avatar">✳</span><p><Loader2 size={13} className="spin" style={{ display: "inline-block", verticalAlign: "-2px" }} /> Reading the authorized records…</p></div>}
       {error && <p className="auth-error" role="alert">{error}</p>}

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Heart, LockKeyhole, Phone, Sparkles } from "lucide-react";
 import { PortalShell } from "@/components/portal-shell";
 import { AssistantChat } from "@/components/assistant-chat";
@@ -13,14 +14,16 @@ const starters = [
 ];
 
 export default function PatientAssistant() {
+  const router = useRouter();
   return <PortalShell portal="patient">
     <div className="model-back"><Link href="/patient"><ArrowLeft size={15} /> My overview</Link><span>YOUR ASSISTANT · GROUNDED</span></div>
-    <div className="page-heading"><div><span className="page-eyebrow">EXPLAINING RELEASED INFORMATION</span><h1>Ask with confidence<span className="heading-spark">✳</span></h1><p>I answer only from what your care team has shared with you — in simple words, with sources.</p></div><span className="demo-pill"><span /> GROUNDED</span></div>
+    <div className="page-heading"><div><span className="page-eyebrow">EXPLAINING RELEASED INFORMATION</span><h1>Ask with confidence<span className="heading-spark">✳</span></h1><p>I answer only from what your care team has shared with you, in simple words, with sources. Not sure about an answer? Send it to your doctor to explain.</p></div><span className="demo-pill"><span /> GROUNDED</span></div>
     <div className="assistant-layout">
       <div className="assistant-conversation">
         <div className="assistant-conversation-head"><Sparkles size={20} /><div><strong>Results assistant</strong><span>Grounded · plain language · cites records</span></div></div>
         <AssistantChat
           post={message => askPatient(message)}
+          onShare={id => router.push(`/patient/messages?share=ASSISTANT_ANSWER&ref=${id}`)}
           starters={starters}
           scopeNote="Your released records only · no diagnosis or medication advice · urgent symptoms always go to your care team"
           composeLabel="Ask about a shared result…"

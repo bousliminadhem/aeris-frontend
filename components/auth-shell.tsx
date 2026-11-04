@@ -18,7 +18,7 @@ export function AuthShell({ eyebrow, headline, sub, trust, backHref = "/", backL
       <span className="auth-ring auth-ring-b" />
     </div>
     <header className="auth-header">
-      <Link href="/" aria-label="Aeris home"><Brand light /></Link>
+      <Brand light />
       <Link href={backHref} className="auth-back-link">{backLabel} <ArrowUpRight size={15} /></Link>
     </header>
     <div className="auth-stage">

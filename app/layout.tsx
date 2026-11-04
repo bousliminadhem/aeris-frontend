@@ -4,6 +4,7 @@ import "./globals.css";
 import "./portal.css";
 import "./ai-workspace.css";
 import "./account.css";
+import "./care.css";
 
 const questrial = localFont({ src: "./fonts/questrial.woff2", variable: "--font-questrial", display: "swap" });
 const urbanist = localFont({

@@ -17,9 +17,9 @@ export default function PatientsPage() {
     try { setRows(await fetchRoster(q || undefined)); setMode("live"); setError(""); }
     catch (e) { setRows([]); setMode("error"); setError(e instanceof Error ? e.message : "Could not load your roster"); }
   }, []);
-  useEffect(() => { load(""); }, [load]);
   useEffect(() => {
-    const timer = setTimeout(() => { if (query.trim()) load(query.trim()); }, 300);
+    // Debounced search; clearing the box restores the full roster.
+    const timer = setTimeout(() => { void load(query.trim()); }, query ? 300 : 0);
     return () => clearTimeout(timer);
   }, [query, load]);
   return <PortalShell portal="doctor"><CareSyncStatus mode={mode} error={error} />

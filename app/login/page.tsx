@@ -1,5 +1,5 @@
 "use client";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, Fingerprint, ShieldCheck } from "lucide-react";
@@ -8,6 +8,8 @@ import { AuthShell } from "@/components/auth-shell";
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState(""), [password, setPassword] = useState(""), [visible, setVisible] = useState(false), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const [expired, setExpired] = useState(false);
+  useEffect(() => { setExpired(new URLSearchParams(window.location.search).get("expired") === "1"); }, []);
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
     try {
@@ -16,7 +18,9 @@ export default function LoginPage() {
       if (!result.ok) throw new Error("We couldn't sign you in with those details. Check your email and password and try again.");
       const role = String(body.user.role).toLowerCase();
       const next = new URLSearchParams(window.location.search).get("next");
-      router.replace(next?.startsWith(`/${role}`) ? next : `/${role}`);
+      // Only return to a same-origin page inside the signed-in role's own portal.
+      const safe = next && /^\/[a-z]/.test(next) && (next === `/${role}` || next.startsWith(`/${role}/`) || next.startsWith(`/${role}?`));
+      router.replace(safe ? next : `/${role}`);
       router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Sign in failed"); }
     finally { setBusy(false); }
@@ -30,6 +34,7 @@ export default function LoginPage() {
       <span className="auth-glyph"><Fingerprint size={22} strokeWidth={1.7} /></span>
       <h2>Sign in to Aeris</h2>
       <p className="auth-lede">We will open the workspace assigned to your account.</p>
+      {expired && <p className="auth-notice" role="status">Your session ended for your security. Sign in again to continue where you left off.</p>}
       <label>Email address<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
       <label>Password
         <span className="auth-password"><input type={visible ? "text" : "password"} autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Your password" />

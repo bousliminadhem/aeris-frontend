@@ -1,14 +1,46 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarDays, FileHeart, HeartPulse, Printer, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertTriangle, CalendarDays, ChevronDown, Download, FileHeart, HeartPulse, MessagesSquare, Printer, ShieldCheck, Sparkles, Stethoscope } from "lucide-react";
 import Link from "next/link";
+import { documentUrl } from "@/lib/documents-api";
 import { PortalShell } from "@/components/portal-shell";
 import { CareSyncStatus } from "@/components/care-sync-status";
 import { NotificationCenter } from "@/components/notification-center";
 import {
-  fetchPatientRecords, printRecordUrl, refillLabel, relativeTime, usePatientRefills, type PatientRecords,
+  errorMessage, fetchCareTeam, fetchPatientRecords, parseUtc, printRecordUrl, refillLabel, relativeTime, usePatientRefills,
+  type CareTeamMember, type PatientRecords,
 } from "@/lib/encounters-api";
+
+type Summary = PatientRecords["summaries"][number];
+const longDate = (iso: string | null) => parseUtc(iso)?.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" }) ?? "—";
+const visitLabel = (type: string) => { const t = type.replaceAll("_", " ").toLowerCase(); return `${t.charAt(0).toUpperCase()}${t.slice(1)} visit`; };
+
+/** One released visit, explained in the clinician's own words. */
+function VisitExplainer({ summary, diagnoses, open, onToggle }: { summary: Summary; diagnoses: PatientRecords["diagnoses"]; open: boolean; onToggle: () => void }) {
+  const mine = diagnoses.filter(d => d.encounter_id === summary.encounter_id);
+  const visit = parseUtc(summary.visit_at);
+  return <article className={`explainer-card ${open ? "open" : ""}`}>
+    <button type="button" className="explainer-toggle" aria-expanded={open} onClick={onToggle}>
+      <span className="explainer-date"><strong>{visit?.toLocaleDateString("en", { day: "2-digit" }) ?? "—"}</strong><small>{visit?.toLocaleDateString("en", { month: "short" }) ?? ""}</small></span>
+      <span className="explainer-title"><strong>{visitLabel(summary.visit_type)}</strong><small>{summary.clinician} · shared {longDate(summary.released_at)}</small></span>
+      <ChevronDown size={18} className="explainer-chevron"/>
+    </button>
+    {open && <div className="explainer-body">
+      <section><h3><Stethoscope size={15}/> Summary</h3><p>{summary.summary_text}</p></section>
+      {(summary.findings_text || mine.length > 0) && <section><h3><FileHeart size={15}/> What we found</h3>{summary.findings_text && <p>{summary.findings_text}</p>}
+        {mine.length > 0 && <ul className="explainer-dx">{mine.map((d, i) => <li key={i}>{d.description}{d.code ? <small> · {d.code}</small> : null}</li>)}</ul>}</section>}
+      {summary.next_steps_text && <section><h3><CalendarDays size={15}/> What happens next</h3><p>{summary.next_steps_text}</p>{summary.follow_up_at && <p className="explainer-follow">Follow-up planned for {longDate(summary.follow_up_at)}.</p>}</section>}
+      {summary.warning_signs_text && <section className="explainer-warning"><h3><AlertTriangle size={15}/> Seek care urgently if</h3><p>{summary.warning_signs_text}</p></section>}
+      <div className="clinical-actions">
+        <a className="portal-secondary" href={printRecordUrl(summary.release_id)} target="_blank" rel="noreferrer"><Printer size={14}/> Print</a>
+        <a className="portal-secondary" href={documentUrl.patientVisit(summary.release_id)} target="_blank" rel="noreferrer"><Download size={14}/> Visit fiche PDF</a>
+        <Link className="portal-secondary" href="/patient/assistant"><Sparkles size={14}/> Explain in simpler words</Link>
+        <Link className="portal-primary" href="/patient/messages"><MessagesSquare size={14}/> Ask my doctor</Link>
+      </div>
+    </div>}
+  </article>;
+}
 
 export default function PatientRecordsPage() {
   const [records, setRecords] = useState<PatientRecords | null>(null);
@@ -18,50 +50,47 @@ export default function PatientRecordsPage() {
   const [refillError, setRefillError] = useState("");
   const [refillNotice, setRefillNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [careTeam, setCareTeam] = useState<{ id: number; display_name: string; specialty: string | null }[]>([]);
+  const [careTeam, setCareTeam] = useState<CareTeamMember[]>([]);
+  const [openVisit, setOpenVisit] = useState<number | null>(null);
   const [doctorId, setDoctorId] = useState("");
   const refills = usePatientRefills();
   useEffect(() => {
-    setMode("loading");
-    fetchPatientRecords().then(r => { setRecords(r); setMode("live"); }).catch(e => { setError(e instanceof Error ? e.message : "Records unavailable"); setMode("error"); });
-    fetch("/api/demo/patient/me/care-team", { cache: "no-store" }).then(r => r.ok ? r.json() : []).then((rows) => { setCareTeam(rows); if (rows.length) setDoctorId(String(rows[0].id)); }).catch(() => setCareTeam([]));
+    fetchPatientRecords().then(r => { setRecords(r); setOpenVisit(r.summaries[0]?.release_id ?? null); setMode("live"); }).catch(e => { setError(errorMessage(e, "Records unavailable")); setMode("error"); });
+    fetchCareTeam().then(rows => { setCareTeam(rows); if (rows.length) setDoctorId(String(rows[0].id)); }).catch(() => setCareTeam([]));
   }, []);
   const submitRefill = async () => {
     setRefillError(""); setRefillNotice("");
     if (refillForm.medication.trim().length < 2) { setRefillError("Name the medication you need refilled."); return; }
     const target = Number(doctorId);
-    if (!target) { setRefillError("No care team on file yet — refill requests need an assigned clinician."); return; }
+    if (!target) { setRefillError("No care team on file yet. Refill requests need an assigned clinician."); return; }
     setBusy(true);
     try {
       await refills.request(target, refillForm.medication.trim(), refillForm.note.trim() || undefined);
       setRefillForm({ medication: "", note: "" });
       setRefillNotice("Refill request sent to your care team. You will be notified of the decision.");
     } catch (e) {
-      setRefillError(e instanceof Error ? e.message : "Could not send the request");
+      setRefillError(errorMessage(e, "Could not send the request"));
     } finally { setBusy(false); }
   };
-  const summary = records?.summaries?.[0];
   return <PortalShell portal="patient"><CareSyncStatus mode={mode} error={error} />
-    <div className="page-heading"><div><span className="page-eyebrow">RELEASED INFORMATION · SYNTHETIC DEMO</span><h1>My records<span className="heading-spark">✳</span></h1><p>Only information reviewed and shared by your care team appears here.</p></div></div>
+    <div className="page-heading"><div><span className="page-eyebrow">RELEASED INFORMATION · SYNTHETIC DEMO</span><h1>My records<span className="heading-spark">✳</span></h1><p>Only information reviewed and shared by your care team appears here.</p></div><a className="portal-primary" href={documentUrl.healthSummary()} target="_blank" rel="noreferrer"><Download size={15}/> Health summary PDF</a></div>
     <div className="care-two-column"><div>
-      <section className="care-panel"><span className="page-eyebrow">VISIT SUMMARY</span><h2>Care-team summary</h2>
-        <p>{summary?.summary_text ?? "No care team summary has been released in this demo yet."}</p>
-        <div className="record-summary"><CalendarDays size={18} /><span>{summary ? new Date(summary.released_at.endsWith("Z") ? summary.released_at : `${summary.released_at}Z`).toLocaleDateString("en", { day: "2-digit", month: "long", year: "numeric" }) : "Awaiting release"}</span><span>Your care team</span></div>
-        <div className="clinical-actions">
-          {summary && <a className="portal-secondary" href={printRecordUrl(summary.release_id)} target="_blank" rel="noreferrer"><Printer size={14} /> Print / save summary</a>}
-          <Link href="/patient" className="care-link">Ask about this summary →</Link>
-        </div>
+      <section className="care-panel"><span className="page-eyebrow">VISIT EXPLAINERS</span><h2>Your visits, explained</h2>
+        {mode === "loading" && <div className="worklist-skeleton" aria-hidden><span className="skeleton"/><span className="skeleton"/></div>}
+        {records && records.summaries.length === 0 && <p className="care-empty">Your care team has not shared a visit summary yet. It appears here as soon as they do.</p>}
+        <div className="explainer-stack">{(records?.summaries ?? []).map(sm => <VisitExplainer key={sm.release_id} summary={sm} diagnoses={records?.diagnoses ?? []}
+          open={openVisit === sm.release_id} onToggle={() => setOpenVisit(openVisit === sm.release_id ? null : sm.release_id)}/>)}</div>
       </section>
       <section className="care-panel"><span className="page-eyebrow">SHARED DIAGNOSES</span><h2>Clinical findings</h2>
-        {(records?.diagnoses ?? []).length ? records?.diagnoses.map((d, i) => <div className="patient-record-item" key={i}><FileHeart size={17} /><div><strong>{d.description}</strong><small>Code {d.code || "not recorded"} · confirmed by clinician in demo</small></div></div>) : <p className="care-empty">No confirmed findings have been shared in this demo.</p>}
+        {(records?.diagnoses ?? []).length ? records?.diagnoses.map((d, i) => <div className="patient-record-item" key={i}><FileHeart size={17} /><div><strong>{d.description}</strong><small>{d.code ? `Code ${d.code} · ` : ""}confirmed by your clinician{d.released_at ? ` · shared ${relativeTime(d.released_at)}` : ""}</small></div></div>) : <p className="care-empty">No confirmed findings have been shared yet.</p>}
       </section>
       <section className="care-panel"><span className="page-eyebrow">REFILL REQUESTS</span><h2>Ask for a refill</h2>
-        <p className="care-panel-lede">Request a repeat of medication your care team has prescribed. They decide — you are notified here and in notifications.</p>
+        <p className="care-panel-lede">Request a repeat of medication your care team has prescribed. They decide, and you are notified here.</p>
         {refillNotice && <p className="profile-success" role="status">{refillNotice}</p>}
         {refillError && <p className="auth-error" role="alert">{refillError}</p>}
         <div className="enc-upload">
           <div className="enc-upload-row">
-            <select aria-label="Care team member" value={doctorId} onChange={e => setDoctorId(e.target.value)}>{careTeam.map(d => <option key={d.id} value={d.id}>{d.display_name}{d.specialty ? ` · ${d.specialty}` : ""}</option>)}</select>
+            <select aria-label="Care team member" value={doctorId} onChange={e => setDoctorId(e.target.value)}>{careTeam.length === 0 && <option value="">No assigned clinician</option>}{careTeam.map(d => <option key={d.id} value={d.id}>{d.display_name}{d.specialty ? ` · ${d.specialty}` : ""}</option>)}</select>
             <input placeholder="Medication name" value={refillForm.medication} onChange={e => setRefillForm({ ...refillForm, medication: e.target.value })} aria-label="Medication name" />
             <input placeholder="Note (optional)" value={refillForm.note} onChange={e => setRefillForm({ ...refillForm, note: e.target.value })} aria-label="Note" />
           </div>
@@ -77,8 +106,8 @@ export default function PatientRecordsPage() {
     </div>
     <div>
       <section className="care-panel"><span className="page-eyebrow">SHARED PRESCRIPTIONS</span><h2>Medication records</h2>
-        {(records?.prescriptions ?? []).length ? records?.prescriptions.map((p, i) => <div className="patient-record-item" key={i}><HeartPulse size={17} /><div><strong>{p.item_name}</strong><small>{[p.dose_text, p.frequency_text, p.duration_text].filter(Boolean).join(" · ") || p.instructions || "Details on the signed prescription"}</small></div></div>) : <p className="care-empty">No signed prescriptions have been shared in this demo.</p>}
-        <div className="inline-note"><Sparkles size={16} /> Prescription changes are always made by your clinician — never by the assistant.</div>
+        {(records?.prescriptions ?? []).length ? records?.prescriptions.map((p, i) => <div className="patient-record-item" key={i}><HeartPulse size={17} /><div><strong>{p.item_name}</strong><small>{[p.dose_text, p.frequency_text, p.duration_text].filter(Boolean).join(" · ") || p.instructions || "Details on the signed prescription"}</small></div><a className="clinical-pdf" href={documentUrl.patientPrescription(p.id)} target="_blank" rel="noreferrer" aria-label={`Prescription PDF for ${p.item_name}`}><Download size={12}/> PDF</a></div>) : <p className="care-empty">No signed prescriptions have been shared yet.</p>}
+        <div className="inline-note"><Sparkles size={16} /> Prescription changes are always made by your clinician, never by the assistant.</div>
       </section>
       <NotificationCenter role="patient" />
       <section className="care-panel"><span className="page-eyebrow">PRIVACY</span><h2>What is and is not shared</h2>

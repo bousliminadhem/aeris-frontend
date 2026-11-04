@@ -1,4 +1,4 @@
-"use client";
+import { api } from "@/lib/api-client";
 
 /**
  * Guideline corpus client for the NLP/RAG workstream.
@@ -31,20 +31,6 @@ export type GuidelineChunk = {
   status: string;
   created_at: string;
   preview: string;
-};
-
-const api = async <T>(path: string, method: string = "GET", body?: unknown): Promise<T> => {
-  const response = await fetch(`/api/demo/${path}`, {
-    method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => ({}));
-    throw new Error(payload.error ?? `Request failed (${response.status})`);
-  }
-  return response.status === 204 ? (undefined as T) : response.json();
 };
 
 export const fetchGuidelines = (status?: string) =>

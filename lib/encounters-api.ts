@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { api } from "@/lib/api-client";
+export { ApiError, errorMessage, parseUtc } from "@/lib/api-client";
 
 /**
  * Typed data access for the clinical core (Phase B1).
@@ -60,7 +62,15 @@ export type EncounterChart = {
   audio: AudioRow[];
   patientContext: ContextRow[];
   events: EventRow[];
+  flags?: FlagRow[];
   noteEntities?: NoteEntityRow[];
+  /** Present once the clinician has shared the visit explainer with the patient. */
+  release?: ReleaseRow | null;
+};
+export type FlagRow = { id: number; flag_type: string; severity: string; message: string; rule_version: string; created_at: string };
+export type ReleaseRow = {
+  id: number; summary_text: string; findings_text: string | null; next_steps_text: string | null;
+  warning_signs_text: string | null; released_at: string; released_by: string;
 };
 
 export type RosterRow = { id: number; display_name: string; birth_date: string | null; phone: string | null; preferred_language: string | null };
@@ -101,20 +111,6 @@ export function ruleLevel(spo2: number | null): "Elevated" | "Moderate" | "Lower
   if (spo2 <= 90) return "Elevated";
   if (spo2 <= 94) return "Moderate";
   return "Lower";
-}
-
-async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
-  const response = await fetch(`/api/demo/${path}`, {
-    method,
-    headers: body instanceof FormData ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    const detail = await response.json().catch(() => ({}));
-    throw new Error(detail.error ?? `API request failed (${response.status})`);
-  }
-  return response.status === 204 ? (null as T) : response.json();
 }
 
 export const mediaUrl = (resource: "imaging" | "audio", id: number) => `/api/demo/doctor/me/media/${resource}/${id}`;
@@ -177,12 +173,13 @@ export const fetchEncounterChart = (id: string | number) => api<EncounterChart>(
 export const fetchRoster = (q?: string) => api<RosterRow[]>(`doctor/me/patients${q ? `?q=${encodeURIComponent(q)}` : ""}`);
 export const fetchFiche = (id: string | number) => api<Fiche>(`doctor/me/patients/${id}`);
 
-export const setEncounterStatus = (id: string | number, status: string, reason?: string) =>
-  api<{ id: number; status: string }>(`doctor/me/encounters/${id}`, "PATCH", { status, reason });
-export const setEncounterPlan = (id: string | number, planText: string) =>
-  api<{ id: number }>(`doctor/me/encounters/${id}`, "PATCH", { planText });
-export const setEncounterFollowUp = (id: string | number, followUpAt: string) =>
-  api<{ id: number }>(`doctor/me/encounters/${id}`, "PATCH", { followUpAt });
+export type EncounterUpdate = { status?: string; reason?: string; planText?: string; followUpAt?: string; version?: number };
+/**
+ * One PATCH per review so the change is atomic. `version` is the chart version
+ * the clinician is looking at; a stale one is refused with 409.
+ */
+export const updateEncounter = (id: string | number, changes: EncounterUpdate) =>
+  api<{ id: number; status: string; version: number }>(`doctor/me/encounters/${id}`, "PATCH", changes);
 export const addEncounterNote = (id: string | number, body: string) =>
   api<{ id: number }>(`doctor/me/encounters/${id}/notes`, "POST", { body });
 export const addEncounterVital = (id: string | number, input: { type: string; value: number; observedAt: string; source?: string }) =>
@@ -208,8 +205,9 @@ export const voidPrescription = (prescriptionId: number) =>
   api<null>(`doctor/me/prescriptions/${prescriptionId}`, "DELETE");
 export const releasePrescription = (prescriptionId: number) =>
   api<{ released: boolean }>(`doctor/me/prescriptions/${prescriptionId}/release`, "POST");
-export const releaseSummary = (encounterId: string | number, summary: string) =>
-  api<{ id: number }>(`doctor/me/encounters/${encounterId}/release`, "POST", { summary });
+export type VisitExplainerInput = { summary: string; findings?: string; nextSteps?: string; warningSigns?: string };
+export const releaseSummary = (encounterId: string | number, input: VisitExplainerInput) =>
+  api<{ id: number }>(`doctor/me/encounters/${encounterId}/release`, "POST", input);
 export const reassignEncounter = (encounterId: string | number, newDoctorId: number, reason: string) =>
   api<{ id: number; doctorId: number }>(`doctor/me/encounters/${encounterId}/reassign`, "POST", { newDoctorId, reason });
 
@@ -380,9 +378,12 @@ export function useNotifications(role: "patient" | "doctor") {
 }
 
 export type PatientRecords = {
-  summaries: { release_id: number; encounter_id: number; summary_text: string; released_at: string }[];
-  diagnoses: { description: string; code_system: string | null; code: string | null; created_at: string }[];
-  prescriptions: { item_name: string; dose_text: string | null; route_text: string | null; frequency_text: string | null; duration_text: string | null; instructions: string | null; signed_at: string }[];
+  summaries: {
+    release_id: number; encounter_id: number; summary_text: string; findings_text: string | null; next_steps_text: string | null;
+    warning_signs_text: string | null; released_at: string; visit_at: string; visit_type: string; follow_up_at: string | null; clinician: string;
+  }[];
+  diagnoses: { description: string; code_system: string | null; code: string | null; encounter_id: number; released_at: string | null; created_at: string }[];
+  prescriptions: { id: number; encounter_id: number; item_name: string; dose_text: string | null; route_text: string | null; frequency_text: string | null; duration_text: string | null; instructions: string | null; signed_at: string }[];
 };
 export const fetchPatientRecords = () => api<PatientRecords>("patient/me/records");
 export const printRecordUrl = (releaseId: number) => `/api/demo/patient/me/records/${releaseId}/print`;
@@ -443,6 +444,15 @@ export const patientAppointmentDecision = (
   action: "CANCEL" | "ACCEPT_PROPOSAL" | "REJECT_PROPOSAL" | "PROPOSE",
   options?: { proposedSlotId?: number; note?: string },
 ) => api<{ id: number; status: string }>(`patient/me/appointments/${id}`, "PATCH", { action, ...options });
+
+/** "30 min · CET" — the length of a slot and the zone its time is shown in (the viewer's own). */
+export function slotMeta(startIso: string, endIso: string): string {
+  const start = new Date(startIso.endsWith("Z") ? startIso : `${startIso}Z`).getTime();
+  const end = new Date(endIso.endsWith("Z") ? endIso : `${endIso}Z`).getTime();
+  const minutes = Math.round((end - start) / 60000);
+  const zone = new Intl.DateTimeFormat("en", { timeZoneName: "short" }).formatToParts(new Date(start)).find(p => p.type === "timeZoneName")?.value ?? "local time";
+  return `${Number.isFinite(minutes) && minutes > 0 ? `${minutes} min` : "Visit"} · ${zone}`;
+}
 
 export const formatSlotDate = (iso: string) =>
   new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })

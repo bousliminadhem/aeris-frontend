@@ -18,7 +18,3 @@ export function setSession(response:NextResponse,data:{accessToken:string;refres
   response.cookies.set("aeris_refresh",data.refreshToken,{...cookieOptions,maxAge:60*60*24*30});
 }
 export function clearSession(response:NextResponse){response.cookies.set("aeris_access","",{...cookieOptions,maxAge:0});response.cookies.set("aeris_refresh","",{...cookieOptions,maxAge:0});}
-export async function refreshSession(request:NextRequest){
-  const token=request.cookies.get("aeris_refresh")?.value;if(!token)return null;
-  try{const result=await fetch(`${apiBase}/api/v1/auth/refresh`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:token}),cache:"no-store"});if(!result.ok)return null;return await result.json() as {accessToken:string;refreshToken:string;expiresIn:number;user:{role:string}};}catch{return null;}
-}

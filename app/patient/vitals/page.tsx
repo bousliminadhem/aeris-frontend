@@ -75,7 +75,7 @@ export default function HealthLogPage() {
             {mode === "live" && rows.length === 0 && <p className="care-empty">Nothing logged yet. A few readings a week give your care team a useful picture.</p>}</div>
         </section>
         <section className="care-panel"><span className="page-eyebrow">WHY THIS MATTERS</span><h2>Fuel for better insights</h2>
-          <p className="care-panel-lede"><Activity size={14} /> Home readings give your clinician a picture between visits, and — with your consent — help train the platform's future respiratory health models.</p>
+          <p className="care-panel-lede"><Activity size={14} /> Home readings give your clinician a picture between visits. They are visible to your assigned care team, and you can share a snapshot in a message.</p>
           <p className="care-panel-lede">Shared readings appear in your fiche with the time you measured them. You can remove any reading at any time.</p>
         </section>
       </aside>
