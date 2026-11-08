@@ -23,7 +23,7 @@ export default function PatientsPage() {
     return () => clearTimeout(timer);
   }, [query, load]);
   return <PortalShell portal="doctor"><CareSyncStatus mode={mode} error={error} />
-    <div className="page-heading"><div><span className="page-eyebrow">CLINICAL RECORDS · LIVE ROSTER</span><h1>Patients<span className="heading-spark">✳</span></h1><p>Assigned patients from the connected backend. Open the fiche for background context and encounter history.</p></div></div>
+    <div className="page-heading"><div><span className="page-eyebrow">Clinical records · live roster</span><h1>Patients</h1><p>Assigned patients from the connected backend. Open the fiche for background context and encounter history.</p></div></div>
     <section className="care-panel"><div className="care-panel-header"><div><Search size={19} /><span>Assigned patients</span></div><span>{rows.length} records</span></div>
       <label className="queue-search roster-search"><Search size={18} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by name" aria-label="Search patients" /></label>
       <div className="patient-record-list">{rows.map(p => <Link href={`/doctor/patients/${p.id}`} key={p.id}>

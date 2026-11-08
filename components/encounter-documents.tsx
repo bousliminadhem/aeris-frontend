@@ -54,7 +54,7 @@ export function EncounterDocuments({ encounter, onClose }: { encounter: Encounte
     <a className="doc-row" href={href} target="_blank" rel="noreferrer"><Icon size={18}/><span><strong>{label}</strong><small>{detail}</small></span><Download size={15}/></a>;
 
   return <Dialog label="Encounter documents" className="intake-modal documents-modal" onClose={onClose}>
-    <span className="page-eyebrow">DOCUMENTS · #{encounter.id}</span>
+    <span className="page-eyebrow">Documents · #{encounter.id}</span>
     <h2>Documents for {encounter.patient_name}</h2>
     <div className="doc-list">
       {pdfLink(documentUrl.diagnostic(encounter.id), "Diagnostic report", "Vitals, signals, notes, decisions and timeline. For clinicians.", FileText)}
@@ -67,7 +67,7 @@ export function EncounterDocuments({ encounter, onClose }: { encounter: Encounte
     </div>
 
     <div className="letter-composer">
-      <span className="page-eyebrow">WRITE A LETTER</span>
+      <span className="page-eyebrow">Write a letter</span>
       <div className="letter-kinds" role="radiogroup" aria-label="Letter type">
         {(Object.keys(LETTER_LABEL) as LetterKind[]).map(k =>
           <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? "selected" : ""} onClick={() => { setKind(k); setIssued(false); }}>{LETTER_LABEL[k]}</button>)}

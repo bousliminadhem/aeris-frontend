@@ -91,9 +91,9 @@
 .auth-form-full h2{font-family:var(--display);font-weight:400;font-size:clamp(26px,2.2vw,34px);letter-spacing:-.04em;color:#f2fbf7;margin:16px 0 0}
 .auth-form-full.auth-form{display:flex;flex-direction:column;gap:15px;margin-top:6px}
 .auth-form-full label{color:#a9cabb}
-.auth-form-full input{background:rgba(255,255,255,.05);border-color:rgba(158,222,204,.2);color:#eefaf6;min-height:48px;font-size:13px}
-.auth-form-full input:focus{border-color:#67b6a8;box-shadow:0 0 0 3px rgba(103,182,168,.18);background:rgba(255,255,255,.07)}
-.auth-form-full input::placeholder{color:#6e8d85}
+.auth-form.auth-form-full input{background:rgba(255,255,255,.05);border-color:rgba(158,222,204,.2);color:#eefaf6;min-height:48px;font-size:13px}
+.auth-form.auth-form-full input:focus{border-color:#67b6a8;box-shadow:0 0 0 3px rgba(103,182,168,.18);background:rgba(255,255,255,.07)}
+.auth-form.auth-form-full input::placeholder{color:#6e8d85}
 .auth-form-full .auth-password button{color:#9fc0b6}
 .auth-form-full .auth-password input{padding-right:45px}
 .auth-lede{font-size:11.5px;color:#9dbfb4;letter-spacing:.01em;margin:2px 0 6px}
@@ -134,7 +134,9 @@
 .auth-form-full .pw-reqs li.pw-passed svg{color:#8fd9c8}
 .auth-form-full .pw-label{color:#d5ece3}
 .auth-form-full .pw-bar{background:rgba(255,255,255,.16)}
-.auth-form-full input[type="date"]{color:#eefaf6}
+.auth-form.auth-form-full input[type="date"]{color:#eefaf6}
+/* Autofill keeps the dark card readable instead of the browser's pale fill. */
+.auth-form.auth-form-full input:-webkit-autofill,.auth-form.auth-form-full input:-webkit-autofill:hover,.auth-form.auth-form-full input:-webkit-autofill:focus{-webkit-text-fill-color:#eefaf6;caret-color:#eefaf6;-webkit-box-shadow:0 0 0 40px #13302f inset;transition:background-color 9999s}
 .auth-form-full input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.85) sepia(.2) saturate(2) hue-rotate(96deg)}
 .auth-form-full .auth-error{color:#f6c9be;border-color:rgba(244,201,190,.3);background:rgba(158,68,58,.22)}
 .auth-form-full ::placeholder{color:#74968c}
@@ -142,3 +144,10 @@
 /* ————— Accessibility: visible focus everywhere ————— */
 :focus-visible{outline:2px solid #256d5b!important;outline-offset:2px;border-radius:4px}
 .auth-form-full :focus-visible{outline-color:#8fd9c8!important}
+
+/* Readable typed text in every form. Page styles set fields as small as 10px; the
+   :not() chain lifts this rule above those selectors without !important. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+textarea:not(.x-a):not(.x-b):not(.x-c),
+select:not(.x-a):not(.x-b):not(.x-c){font-size:15px;line-height:1.4}
+select:not(.x-a):not(.x-b):not(.x-c){font-size:14px}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
+import type { AudioAnalysis } from "@/components/audio-analysis";
 export { ApiError, errorMessage, parseUtc } from "@/lib/api-client";
 
 /**
@@ -30,7 +31,7 @@ export type EncounterRow = {
 export type VitalRow = { id: number; observed_at: string; type: string; numeric_value: number; unit: string; source: string };
 export type NoteRow = { id: number; author: string; body: string; status: string; version: number; created_at: string };
 export type ImagingRow = { id: number; modality: string; view_position: string | null; acquired_at: string | null; original_name: string | null; content_type: string; file_size_bytes: number; note: string | null; status: string; created_at: string };
-export type AudioRow = { id: number; kind: string; body_location: string | null; recorded_at: string | null; original_name: string | null; content_type: string; file_size_bytes: number; duration_seconds: number | null; note: string | null; status: string; created_at: string };
+export type AudioRow = { id: number; kind: string; body_location: string | null; device?: string | null; recorded_at: string | null; original_name: string | null; content_type: string; file_size_bytes: number; duration_seconds: number | null; note: string | null; status: string; created_at: string; analysis?: AudioAnalysis | null };
 export type ContextRow = { id: number; category: string; label: string; detail: string | null; status: string; entered_by_role: string; version: number; recorded_at: string };
 export type EventRow = { id: number; event_type: string; label: string | null; happened_at: string; actor_name: string | null };
 export type DiagnosisRow = { id: number; description: string; code_system: string | null; code: string | null; status: string; released_at: string | null; version: number; created_at: string };
@@ -104,6 +105,12 @@ const VITAL_UNITS: Record<string, string> = {
 };
 export const VITAL_TYPES = Object.keys(VITAL_UNITS);
 export const vitalUnit = (type: string) => VITAL_UNITS[type] ?? "";
+const ENUM_LABEL: Record<string, string> = {
+  SPO2: "SpO₂", HEART_RATE: "Heart rate", RESP_RATE: "Respiratory rate", TEMPERATURE: "Temperature", BP_SYSTOLIC: "Systolic BP", BP_DIASTOLIC: "Diastolic BP",
+  WEIGHT: "Weight", PEAK_FLOW: "Peak flow", BLOOD_GLUCOSE: "Blood glucose", FOLLOW_UP: "Follow-up",
+};
+/** Readable label for a stored enum (vital types, visit types, categories): "BP_SYSTOLIC" → "Systolic BP", "FAMILY_HISTORY" → "Family history". */
+export const humanize = (code: string) => ENUM_LABEL[code] ?? (code.charAt(0) + code.slice(1).toLowerCase()).replaceAll("_", " ");
 
 /** Transparent demo prioritization hint (documented, rule-based — never an AI score). */
 export function ruleLevel(spo2: number | null): "Elevated" | "Moderate" | "Lower" | null {
@@ -145,8 +152,11 @@ export function useDoctorEncounters() {
   const load = useCallback(async () => {
     setMode("loading");
     try {
-      const data = await api<EncounterRow[]>("doctor/me/encounters");
-      setRows(data);
+      // The list is paged (newest first), so active work is fetched per status as well and merged:
+      // review items never fall off the first page behind a run of recently closed encounters.
+      const lists = await Promise.all(["", "?status=OPEN", "?status=REVIEWING", "?status=DECIDED"].map(q => api<EncounterRow[]>(`doctor/me/encounters${q}`)));
+      const byId = new Map<number, EncounterRow>(); lists.flat().forEach(r => byId.set(r.id, r));
+      setRows([...byId.values()].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at) || b.id - a.id));
       setMode("live");
       setError("");
     } catch (e) {
@@ -188,6 +198,62 @@ export const uploadImaging = (id: string | number, form: FormData) =>
   api<{ id: number; status: string }>(`doctor/me/encounters/${id}/imaging`, "POST", form);
 export const uploadAudio = (id: string | number, form: FormData) =>
   api<{ id: number; status: string }>(`doctor/me/encounters/${id}/audio`, "POST", form);
+/** Re-queues lung-sound analysis for a recording whose last job failed (or was never analysed). */
+export const rerunAudioAnalysis = (encounterId: string | number, audioId: number) =>
+  api<{ jobId: number; status: string }>(`doctor/me/encounters/${encounterId}/audio/${audioId}/analysis`, "POST");
+export type AudioModelStatus = { enabled: boolean; state: "READY" | "LOADING" | "UNAVAILABLE" | "MISCONFIGURED"; modelVersion: string | null; checkedAt: string; queued: number };
+export const fetchAudioModelStatus = () => api<AudioModelStatus>("doctor/me/audio-analysis/status");
+
+/**
+ * Cardiac risk (heart-risk worker, called by Spring; the browser never reaches the worker).
+ * Field names are the worker's; anything not measured is null, never a default.
+ */
+export type HeartRiskInputs = {
+  age: number | null; sex: "male" | "female" | null;
+  chest_pain_type: "typical_angina" | "atypical_angina" | "non_anginal" | "asymptomatic" | null;
+  resting_bp_mmhg: number | null; cholesterol_mg_dl: number | null; fasting_blood_sugar_over_120: boolean | null;
+  resting_ecg: "normal" | "st_t_abnormality" | "lv_hypertrophy" | null;
+  max_heart_rate_bpm: number | null; st_depression_mm: number | null;
+  st_slope: "upsloping" | "flat" | "downsloping" | null; exercise_angina: boolean | null;
+};
+export type HeartRiskContribution = { input: keyof HeartRiskInputs; value: unknown; imputed: boolean; log_odds: number; direction: "raises" | "lowers" };
+export type HeartRiskAssessment = {
+  jobId: number; status: "PROCESSING" | "COMPLETED" | "ABSTAINED" | "FAILED"; modelVersion: string | null;
+  requestedAt: string; completedAt: string | null; requestedBy?: string | null;
+  errorCode?: string | null; errorMessage?: string | null; retryable?: boolean;
+  probability?: number | null; profile?: "clinic" | "intake" | null; profileReason?: string | null;
+  thresholds?: { screening: number; confirmatory: number; status: string } | null;
+  aboveScreening?: boolean | null; aboveConfirmatory?: boolean | null;
+  abstainReasons?: string[]; imputedInputs?: string[]; ignoredInputs?: string[];
+  contributions?: HeartRiskContribution[]; baselineLogOdds?: number | null; caveats?: string[];
+  intendedUse?: string | null; createdAt?: string | null; sex?: string | null;
+  inputs?: Partial<HeartRiskInputs>; inputSha256?: string | null; latencyMs?: number | null;
+};
+type ManifestProfile = {
+  inputs: { numeric: string[]; categorical: string[] };
+  development_oof: { auroc: number; auroc_ci: [number, number]; brier: number; calibration_slope: number; loso_auroc: number };
+  test_once: { auroc: number; auroc_ci: [number, number]; brier: number; calibration_slope: number;
+    operating_points: { threshold: number; sensitivity: number; specificity: number; ppv: number; npv: number }[] };
+  fairness_flags_dev: string[];
+};
+export type HeartRiskModel = {
+  enabled: boolean; state: "READY" | "LOADING" | "UNAVAILABLE" | "MISCONFIGURED"; modelVersion: string | null;
+  profiles: string[] | null; checkedAt: string; assessments: number;
+  manifest: null | { model_version: string; created_utc: string; algorithm: string; training_rows: number; training_prevalence: number;
+    training_data: string; intended_use: string; thresholds: { screening: number; confirmatory: number; status: string };
+    profiles: Record<"clinic" | "intake", ManifestProfile> };
+};
+export const assessHeartRisk = (encounterId: string | number, inputs: HeartRiskInputs) =>
+  api<HeartRiskAssessment>(`doctor/me/encounters/${encounterId}/heart-risk`, "POST", inputs);
+/** Latest assessment, or null when none has been run. */
+export const getHeartRisk = (encounterId: string | number) =>
+  api<HeartRiskAssessment>(`doctor/me/encounters/${encounterId}/heart-risk`).catch(e => { if (e instanceof ApiError && e.isNotFound) return null; throw e; });
+export const getHeartRiskHistory = (encounterId: string | number) =>
+  api<HeartRiskAssessment[]>(`doctor/me/encounters/${encounterId}/heart-risk/history`);
+export const fetchHeartRiskModel = () => api<HeartRiskModel>("doctor/me/heart-risk/model");
+/** Nursing read-only view of the latest assessment, or null. */
+export const nurseGetHeartRisk = (encounterId: string | number) =>
+  api<HeartRiskAssessment>(`nurse/me/encounters/${encounterId}/heart-risk`).catch(e => { if (e instanceof ApiError && e.isNotFound) return null; throw e; });
 
 export const addDiagnosis = (encounterId: string | number, description: string, code: string) =>
   api<{ id: number }>("doctor/me/diagnoses", "POST", { encounterId: Number(encounterId), description, codeSystem: code ? "ICD-10" : null, code: code || null, status: "WORKING" });
@@ -276,7 +342,11 @@ export function useNurseEncounters() {
   const load = useCallback(async () => {
     setMode("loading");
     try {
-      setRows(await api<EncounterRow[]>("nurse/me/encounters"));
+      // The list endpoint returns the latest 50 only, so active work is fetched per status as well and merged:
+      // open encounters never drop out of view behind a run of recently closed ones.
+      const lists = await Promise.all(["", "?status=OPEN", "?status=REVIEWING", "?status=DECIDED"].map(q => api<EncounterRow[]>(`nurse/me/encounters${q}`)));
+      const byId = new Map<number, EncounterRow>(); lists.flat().forEach(r => byId.set(r.id, r));
+      setRows([...byId.values()].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at) || b.id - a.id));
       setMode("live");
       setError("");
     } catch (e) {

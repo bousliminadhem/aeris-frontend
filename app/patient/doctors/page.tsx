@@ -57,7 +57,7 @@ export default function FindDoctorPage() {
   }, [rows, specialty, city, query, fix, sort]);
 
   return <PortalShell portal="patient"><CareSyncStatus mode={mode} error={error} />
-    <div className="page-heading"><div><span className="page-eyebrow">FIND CARE · SYNTHETIC DIRECTORY</span><h1>Find your doctor<span className="heading-spark">✳</span></h1><p>Full profiles with clinic locations, availability and ratings. Request a specific available time.</p></div></div>
+    <div className="page-heading"><div><span className="page-eyebrow">Find care · synthetic directory</span><h1>Find your doctor</h1><p>Full profiles with clinic locations, availability and ratings. Request a specific available time.</p></div></div>
     <Reveal><section className="care-panel directory-tools">
       <div className="care-searchbar"><Search size={18} /><input aria-label="Search doctors" placeholder="Search name, specialty, location or language" value={query} onChange={e => setQuery(e.target.value)} /></div>
       <div className="directory-filters">

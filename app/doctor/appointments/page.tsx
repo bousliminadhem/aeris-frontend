@@ -16,6 +16,14 @@ import {
 
 const FILTERS = ["All", "REQUESTED", "CONFIRMED", "RESCHEDULE_PROPOSED", "COMPLETED", "CANCELED", "DECLINED"] as const;
 
+/** Upcoming visits first, soonest at the top; then past visits, most recent first. */
+function byUpcomingThenRecent(a: { ends_at_utc: string }, b: { ends_at_utc: string }) {
+  const now = new Date().toISOString().slice(0, 19);
+  const fa = a.ends_at_utc.slice(0, 19) >= now, fb = b.ends_at_utc.slice(0, 19) >= now;
+  if (fa !== fb) return fa ? -1 : 1;
+  return fa ? a.ends_at_utc.localeCompare(b.ends_at_utc) : b.ends_at_utc.localeCompare(a.ends_at_utc);
+}
+
 export default function DoctorAppointmentsPage() {
   const [rows, setRows] = useState<DoctorAppointmentRow[]>([]);
   const [slots, setSlots] = useState<DoctorSlotRow[]>([]);
@@ -46,8 +54,10 @@ export default function DoctorAppointmentsPage() {
   const visible = useMemo(() =>
     rows
       .filter(row => filter === "All" || row.status === filter)
-      .sort((a, b) => a.starts_at_utc.localeCompare(b.starts_at_utc)),
+      .sort(byUpcomingThenRecent),
     [rows, filter]);
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? visible : visible.slice(0, 20);
 
   const pending = rows.filter(row => row.status === "REQUESTED" || row.status === "RESCHEDULE_PROPOSED").length;
 
@@ -73,8 +83,8 @@ export default function DoctorAppointmentsPage() {
     <CareSyncStatus mode={mode} error={error} />
     <div className="page-heading">
       <div>
-        <span className="page-eyebrow">CARE COORDINATION · LIVE</span>
-        <h1>Appointments<span className="heading-spark">✳</span></h1>
+        <span className="page-eyebrow">Care coordination · live</span>
+        <h1>Appointments</h1>
         <p>Review requests, confirm visits and propose new times. Every decision is audited.</p>
       </div>
     </div>
@@ -89,7 +99,7 @@ export default function DoctorAppointmentsPage() {
     </div>
     {actionError && <p className="auth-error" role="alert">{actionError}</p>}
     <div className="care-list">
-      {visible.map(row => <article className="appointment-card" key={row.id}>
+      {shown.map(row => <article className="appointment-card" key={row.id}>
         <div className="appointment-date">
           <CalendarDays size={20} />
           <strong>{formatSlotDate(row.starts_at_utc)}</strong>
@@ -114,9 +124,9 @@ export default function DoctorAppointmentsPage() {
           </>}
         </div>
         {proposalFor === row.id && <div className="reschedule-row">
-          <label>Alternative créneau
+          <label>Alternative slot
             <select value={proposalSlot} onChange={e => setProposalSlot(e.target.value ? Number(e.target.value) : "")}>
-              <option value="">Select an open créneau</option>
+              <option value="">Select an open slot</option>
               {slots.map(slot => <option key={slot.id} value={slot.id}>{formatSlotDate(slot.starts_at_utc)}</option>)}
             </select>
           </label>
@@ -128,6 +138,7 @@ export default function DoctorAppointmentsPage() {
           </button>
         </div>}
       </article>)}
+      {visible.length > 20 && <button type="button" className="queue-more list-more" onClick={() => setShowAll(v => !v)}>{showAll ? "Show fewer" : `Show all ${visible.length} appointments`}</button>}
       {mode === "loading" && <div className="care-empty"><Loader2 size={18} className="spin" /> Loading appointments…</div>}
       {mode === "live" && visible.length === 0 && <div className="care-empty">No appointments match this filter.</div>}
     </div>

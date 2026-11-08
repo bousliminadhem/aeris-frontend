@@ -113,8 +113,8 @@ export default function GuidelineCorpusPage() {
     <CareSyncStatus mode={mode} error={error} />
     <div className="page-heading">
       <div>
-        <span className="page-eyebrow">NLP / RAG · CORPUS REGISTRY</span>
-        <h1>Guideline corpus<span className="heading-spark">✳</span></h1>
+        <span className="page-eyebrow">NLP / RAG · corpus registry</span>
+        <h1>Guideline corpus</h1>
         <p>Register approved guidelines, store their text and chunks, and control what the research retrieval pipeline may see. The RAG model itself is owned by the AI workstream.</p>
       </div>
       <button className="portal-secondary" onClick={() => { load(); if (selected) loadChunks(selected); }} disabled={busy}>
@@ -127,7 +127,7 @@ export default function GuidelineCorpusPage() {
 
     <div className="care-two-column">
       <section className="care-panel">
-        <span className="page-eyebrow">DOCUMENTS</span>
+        <span className="page-eyebrow">Documents</span>
         <h2>Registered sources</h2>
         <div className="care-list">
           {docs.map(doc => <article key={doc.id} className={`appointment-card ${selected === doc.id ? "selected" : ""}`}>
@@ -151,7 +151,7 @@ export default function GuidelineCorpusPage() {
 
       <aside>
         <section className="care-panel">
-          <span className="page-eyebrow">NEW DOCUMENT</span>
+          <span className="page-eyebrow">New document</span>
           <h2>Register a source</h2>
           <div className="auth-form">
             <label>Title<input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. GOLD 2026 Report" /></label>
@@ -163,7 +163,7 @@ export default function GuidelineCorpusPage() {
             <label>Initial status
               <select value={form.status} onChange={e => setForm({ ...form, status: e.target.value as "DRAFT" | "APPROVED" })}>
                 <option value="DRAFT">DRAFT</option>
-                <option value="APPROVED">APPROVED</option>
+                <option value="APPROVED">Approved</option>
               </select>
             </label>
             <button className="portal-primary" type="button" disabled={busy} onClick={submitDocument}>
@@ -173,7 +173,7 @@ export default function GuidelineCorpusPage() {
         </section>
 
         <section className="care-panel">
-          <span className="page-eyebrow">IMPORT TEXT</span>
+          <span className="page-eyebrow">Import text</span>
           <h2>{current ? current.title : "Select a document"}</h2>
           {current
             ? <>
@@ -191,7 +191,7 @@ export default function GuidelineCorpusPage() {
     </div>
 
     {current && <section className="care-panel">
-      <span className="page-eyebrow">CHUNKS · {current.title}</span>
+      <span className="page-eyebrow">Chunks · {current.title}</span>
       <h2>Stored chunks ({chunks.length})</h2>
       <div className="care-list">
         {chunks.map(chunk => <article key={chunk.id} className="result-card">

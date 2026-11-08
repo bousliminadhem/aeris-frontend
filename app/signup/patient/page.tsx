@@ -34,7 +34,7 @@ export default function PatientSignupPage() {
       const r = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
       const body = await r.json();
       if (!r.ok) throw new Error(body.error ?? "Registration failed");
-      router.replace("/onboarding"); router.refresh();
+      window.location.assign("/onboarding"); return; // fresh load: drop any redirect cached for a previous session
     } catch (e) { setError(e instanceof Error ? e.message : "Registration failed"); }
     finally { setBusy(false); }
   }

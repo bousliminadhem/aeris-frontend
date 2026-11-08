@@ -138,7 +138,7 @@ export function ProfileSetup({ onDone, standalone = false }: { onDone?: () => vo
       const d = await r.json();
       if (!r.ok) throw new Error(d.error ?? "Could not publish");
       setNotice(accepting ? "Published — patients can book you now." : "Unpublished from the directory.");
-      setPublishNotice(accepting ? "One last step: configure your créneaux so patients can actually book." : null);
+      setPublishNotice(accepting ? "One last step: configure your slots so patients can actually book." : null);
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not publish"); }
     finally { setBusy(false); }

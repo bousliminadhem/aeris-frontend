@@ -66,7 +66,7 @@ export default function DoctorDetailsPage({ params }: { params: Promise<{ id: st
     <section className="care-panel doctor-hero">
       <span className="directory-avatar big">{initials}</span>
       <div className="doctor-hero-copy">
-        <span className="page-eyebrow">{doctor.specialty.toUpperCase()} · SYNTHETIC PROFILE</span>
+        <span className="page-eyebrow">{doctor.specialty} · synthetic profile</span>
         <h1>{doctor.name}</h1>
         <p>{doctor.public_bio}</p>
         <div className="doctor-hero-meta">
@@ -80,14 +80,14 @@ export default function DoctorDetailsPage({ params }: { params: Promise<{ id: st
     </section>
     <div className="care-two-column">
       <div>
-        <section className="care-panel"><span className="page-eyebrow">CLINIC LOCATION</span><h2>Where to find the clinic</h2>
+        <section className="care-panel"><span className="page-eyebrow">Clinic location</span><h2>Where to find the clinic</h2>
           {doctor.latitude != null && doctor.longitude != null
             ? <div className="map-frame"><iframe title={`Map to ${doctor.clinic_name ?? doctor.name}`} src={osmMap(doctor.latitude, doctor.longitude)} loading="lazy" /></div>
             : <p className="care-empty">No clinic coordinates on file for this doctor yet.</p>}
           <div className="record-summary"><MapPin size={16} /><span>{doctor.clinic_name} · {doctor.city}</span><span>{doctor.location_label}</span></div>
           <p className="care-panel-lede">For anything urgent, call your care team or local emergency services directly — do not wait for an online request.</p>
         </section>
-        <section className="care-panel"><span className="page-eyebrow">PATIENT FEEDBACK · SYNTHETIC</span><h2>Reviews</h2>
+        <section className="care-panel"><span className="page-eyebrow">Patient feedback · synthetic</span><h2>Reviews</h2>
           <div className="review-list">{doctor.reviews.map((r, i) => <div className="review-row" key={i}>
             <Stars value={r.stars} />
             <div><p>“{r.comment}”</p><small className="context-meta">{r.author_label} · {new Date(r.created_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</small></div>
@@ -96,7 +96,7 @@ export default function DoctorDetailsPage({ params }: { params: Promise<{ id: st
         </section>
       </div>
       <aside>
-        <section className="care-panel booking-panel"><span className="page-eyebrow">REQUEST A VISIT</span><h2>Choose a time</h2>
+        <section className="care-panel booking-panel"><span className="page-eyebrow">Request a visit</span><h2>Choose a time</h2>
           <p>Availability for the next days. Requests need the doctor's confirmation.</p>
           {booked && <p className="profile-success" role="status"><Check size={15} /> Request sent — track it under Appointments.</p>}
           {bookError && <p className="auth-error" role="alert">{bookError}</p>}
@@ -114,7 +114,7 @@ export default function DoctorDetailsPage({ params }: { params: Promise<{ id: st
           <button className="portal-primary" disabled={!slot || reason.trim().length < 5 || busy} onClick={requestVisit}>{busy ? "Sending…" : <><Send size={15} /> Send request</>}</button>
           <small>30-minute slots · shown in your device time zone</small>
         </section>
-        <section className="care-panel"><span className="page-eyebrow">GOOD TO KNOW</span><h2>Before your visit</h2>
+        <section className="care-panel"><span className="page-eyebrow">Good to know</span><h2>Before your visit</h2>
           <p className="care-panel-lede"><ShieldCheck size={14} /> Only confirmed appointments appear in your calendar. Your care team sees the reason you write here.</p>
           <p className="care-panel-lede"><CalendarDays size={14} /> Need to change a request? Open Appointments — rescheduling goes back to the doctor for approval.</p>
           <p className="care-panel-lede"><Stethoscope size={14} /> Share home measurements and questions from your Health log before the visit.</p>

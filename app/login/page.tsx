@@ -1,12 +1,10 @@
 "use client";
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, Fingerprint, ShieldCheck } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState(""), [password, setPassword] = useState(""), [visible, setVisible] = useState(false), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [expired, setExpired] = useState(false);
   useEffect(() => { setExpired(new URLSearchParams(window.location.search).get("expired") === "1"); }, []);
@@ -20,8 +18,10 @@ export default function LoginPage() {
       const next = new URLSearchParams(window.location.search).get("next");
       // Only return to a same-origin page inside the signed-in role's own portal.
       const safe = next && /^\/[a-z]/.test(next) && (next === `/${role}` || next.startsWith(`/${role}/`) || next.startsWith(`/${role}?`));
-      router.replace(safe ? next : `/${role}`);
-      router.refresh();
+      // Full page load rather than a client-side route change, so the new session's cookies and
+      // server-rendered role gate are always used fresh (nothing cached from a previous account).
+      window.location.assign(safe ? next : `/${role}`);
+      return;
     } catch (e) { setError(e instanceof Error ? e.message : "Sign in failed"); }
     finally { setBusy(false); }
   }

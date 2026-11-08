@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Activity, Archive, ArchiveRestore, FileText, Inbox, Lock, MessageSquarePlus, Paperclip, Send, Sparkles, X } from "lucide-react";
 import { errorMessage, parseUtc } from "@/lib/api-client";
-import { fetchCareTeam, fetchPatientReports, fetchRoster, relativeTime, type CareTeamMember, type PatientReportRow, type RosterRow } from "@/lib/encounters-api";
+import { fetchCareTeam, fetchPatientReports, fetchRoster, relativeTime, type CareTeamMember, type PatientReportRow, type RosterRow, humanize} from "@/lib/encounters-api";
 import {
   ATTACHMENT_LABEL, fetchDoctorThread, fetchPatientThread, replyDoctorThread, replyPatientThread, setThreadStatus,
   startDoctorThread, startPatientThread, useThreads,
@@ -28,7 +28,8 @@ export function CareThreads({ role }: { role: Role }) {
   const [filter, setFilter] = useState<"OPEN" | "CLOSED" | "ALL">("OPEN");
   const selected = Number(params.get("thread")) || null;
   const sharing = params.get("share") as AttachmentKind | null;
-  const [composing, setComposing] = useState(Boolean(sharing));
+  const to = Number(params.get("to")) || null;
+  const [composing, setComposing] = useState(Boolean(sharing || params.has("to")));
 
   const threads = useMemo(() => (list.data ?? []).filter(t => filter === "ALL" || t.status === filter), [list.data, filter]);
 
@@ -61,7 +62,7 @@ export function CareThreads({ role }: { role: Role }) {
     </aside>
     <section className="threads-pane">
       {composing
-        ? <NewThread role={role} share={sharing ? { kind: sharing, ref: Number(params.get("ref")) || null } : null}
+        ? <NewThread role={role} to={to} share={sharing ? { kind: sharing, ref: Number(params.get("ref")) || null } : null}
             onCancel={() => { setComposing(false); router.replace("?", { scroll: false }); }}
             onCreated={id => { void list.reload(); open(id); }}/>
         : selected
@@ -130,7 +131,7 @@ function Conversation({ role, id, onChanged }: { role: Role; id: number; onChang
 
   return <div className="conversation">
     <header className="conversation-head">
-      <div><span className="page-eyebrow">{closed ? "CLOSED" : "OPEN"} · STARTED {when(thread.created_at).toUpperCase()}</span><h2>{thread.subject}</h2><small>With {counterpart}{thread.encounter_id ? ` · encounter #${thread.encounter_id}` : ""}</small></div>
+      <div><span className="page-eyebrow">{closed ? "Closed" : "Open"} · started {when(thread.created_at)}</span><h2>{thread.subject}</h2><small>With {counterpart}{thread.encounter_id ? ` · encounter #${thread.encounter_id}` : ""}</small></div>
       {role === "doctor" && <button className="portal-secondary" disabled={busy} onClick={toggleStatus}>{closed ? <><ArchiveRestore size={15}/> Reopen</> : <><Archive size={15}/> Close</>}</button>}
     </header>
     <div className="conversation-body" aria-live="polite">
@@ -170,14 +171,15 @@ function SharedCard({ item }: { item: SharedItem }) {
     <div className="shared-card-head"><Icon size={15}/><strong>{ATTACHMENT_LABEL[item.kind]}</strong></div>
     {item.kind === "ASSISTANT_ANSWER" && <>{item.question && <p className="shared-q">“{item.question}”</p>}<p className="shared-a">{item.answer}</p></>}
     {item.kind === "SYMPTOM_REPORT" && item.report && <><p className="shared-a"><strong>{item.report.headline}</strong></p><span className={`care-status ${item.report.urgency === "routine" ? "confirmed" : ""}`}>{item.report.urgency}</span></>}
-    {item.kind === "VITALS_SNAPSHOT" && <ul className="shared-vitals">{(item.readings ?? []).slice(0, 8).map((r, i) => <li key={i}><span>{r.type.replaceAll("_", " ")}</span><strong>{r.numeric_value} {r.unit}</strong><small>{when(r.recorded_at)}</small></li>)}
+    {item.kind === "VITALS_SNAPSHOT" && <ul className="shared-vitals">{(item.readings ?? []).slice(0, 8).map((r, i) => <li key={i}><span>{humanize(r.type)}</span><strong>{r.numeric_value} {r.unit}</strong><small>{when(r.recorded_at)}</small></li>)}
       {(item.readings ?? []).length === 0 && <li><span>No readings at the time of sharing</span></li>}</ul>}
     <small className="shared-provenance">{item.provenance}</small>
   </div>;
 }
 
-function NewThread({ role, share, onCancel, onCreated }: {
+function NewThread({ role, to, share, onCancel, onCreated }: {
   role: Role;
+  to?: number | null;
   share: Attachment | null;
   onCancel: () => void;
   onCreated: (id: number) => void;
@@ -194,12 +196,12 @@ function NewThread({ role, share, onCancel, onCreated }: {
 
   useEffect(() => {
     if (role === "patient") {
-      fetchCareTeam().then(t => { setTeam(t); if (t.length === 1) setRecipient(String(t[0].id)); }).catch(e => { setTeam([]); setError(errorMessage(e, "Your care team could not be loaded.")); });
+      fetchCareTeam().then(t => { setTeam(t); const pick = t.find(m => m.id === to) ?? (t.length === 1 ? t[0] : null); if (pick) setRecipient(String(pick.id)); }).catch(e => { setTeam([]); setError(errorMessage(e, "Your care team could not be loaded.")); });
       fetchPatientReports().then(setReports).catch(() => setReports([]));
     } else {
       fetchRoster().then(setRoster).catch(e => { setRoster([]); setError(errorMessage(e, "Your roster could not be loaded.")); });
     }
-  }, [role]);
+  }, [role, to]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -217,7 +219,7 @@ function NewThread({ role, share, onCancel, onCreated }: {
   const ready = recipient && subject.trim().length >= 3 && body.trim().length >= 1;
 
   return <form className="new-thread" onSubmit={submit}>
-    <div className="conversation-head"><div><span className="page-eyebrow">NEW CONVERSATION</span><h2>{role === "patient" ? "Write to your doctor" : "Write to a patient"}</h2></div><button type="button" className="icon-button" onClick={onCancel} aria-label="Cancel"><X size={16}/></button></div>
+    <div className="conversation-head"><div><span className="page-eyebrow">New conversation</span><h2>{role === "patient" ? "Write to your doctor" : "Write to a patient"}</h2></div><button type="button" className="icon-button" onClick={onCancel} aria-label="Cancel"><X size={16}/></button></div>
     {error && <p className="auth-error" role="alert">{error}</p>}
     <label className="intake-field">{role === "patient" ? "Doctor" : "Patient"}
       <select required value={recipient} onChange={e => setRecipient(e.target.value)}><option value="">{(team ?? roster) === null ? "Loading…" : "Choose…"}</option>{people.map(p => <option key={p.id} value={p.id}>{p.name}{p.hint ? ` · ${p.hint}` : ""}</option>)}</select>

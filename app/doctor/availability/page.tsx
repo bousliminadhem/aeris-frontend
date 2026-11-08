@@ -63,7 +63,7 @@ export default function AvailabilityPage() {
   }
   function openFree(slotId: number | string, time: string) {
     setConfirming({
-      title: "Re-open this créneau?",
+      title: "Re-open this slot?",
       body: `${time} will become bookable by patients again.`,
       icon: "open",
       action: async () => {
@@ -75,7 +75,7 @@ export default function AvailabilityPage() {
     });
   }
   const bookedInfo = (time: string, status: string | null | undefined, patient: string | null | undefined) => {
-    setConfirming({ title: "This créneau is booked", body: `${time} — appointment ${status ?? "in progress"}${patient ? ` with ${patient}` : ""}. Toggle available only after the appointment is cancelled or completed.`, icon: "booked", action: async () => { setConfirming(null); } });
+    setConfirming({ title: "This slot is booked", body: `${time} — appointment ${status ?? "in progress"}${patient ? ` with ${patient}` : ""}. Toggle available only after the appointment is cancelled or completed.`, icon: "booked", action: async () => { setConfirming(null); } });
   };
 
   const slotTime = (starts: string) => new Date(starts.endsWith("Z") ? starts : `${starts}Z`).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
@@ -105,12 +105,12 @@ export default function AvailabilityPage() {
   const openRangeConfirm = (entries: Map<number, string>) => {
     const times = [...entries.values()].sort();
     setConfirming({
-      title: `Block ${entries.size} créneaux`,
+      title: `Block ${entries.size} slots`,
       body: `${slotTime(times[0])} → ${slotTime(times[times.length - 1])} on ${selected} — every selected slot becomes unavailable immediately. Patients can no longer book them.`,
       icon: "range",
       action: async () => {
         setBusy(true); setActionError("");
-        try { const r = await batchSlotState([...entries.keys()], "BLOCKED"); await load(); await loadDay(selected); const extra = r.skipped?.length ? ` (${r.skipped.length} skipped)` : ""; setNotice(`${r.updated.length} créneaux blocked${extra}.`); }
+        try { const r = await batchSlotState([...entries.keys()], "BLOCKED"); await load(); await loadDay(selected); const extra = r.skipped?.length ? ` (${r.skipped.length} skipped)` : ""; setNotice(`${r.updated.length} slots blocked${extra}.`); }
         catch (err) { setActionError(err instanceof Error ? err.message : "Batch failed"); }
         finally { setBusy(false); }
         return;
@@ -169,8 +169,8 @@ export default function AvailabilityPage() {
   const blockedCount = daySlots.filter(s => s.state === "BLOCKED").length;
 
   return <PortalShell portal="doctor"><CareSyncStatus mode={mode} error={error} />
-    <div className="detail-back"><Link href="/doctor"><ArrowLeft size={16} /> Back to triage queue</Link><span>AVAILABILITY · DAY CALENDAR</span></div>
-    <div className="page-heading"><div><span className="page-eyebrow">SCHEDULE · LIVE</span><h1>Availability<span className="heading-spark">✳</span></h1><p>Pick a day, see your créneaux. Click one to block it or re-open it — booked créneaux stay put.</p></div></div>
+    <div className="detail-back"><Link href="/doctor"><ArrowLeft size={16} /> Back to triage queue</Link><span>Availability · day calendar</span></div>
+    <div className="page-heading"><div><span className="page-eyebrow">Schedule · live</span><h1>Availability</h1><p>Pick a day, see your slots. Click one to block it or re-open it — booked slots stay put.</p></div></div>
     {actionError && <p className="auth-error" role="alert">{actionError}</p>}
     {notice && <p className="profile-success" role="status">{notice}</p>}
 
@@ -205,7 +205,7 @@ export default function AvailabilityPage() {
       })}
         {dayLoading && <p className="care-empty"><Loader2 size={15} className="spin" style={{ display: "inline-block", verticalAlign: "-3px" }} /> Loading the day…</p>}
         {dayError && <p className="care-empty">{dayError}</p>}
-        {!dayLoading && daySlots.length === 0 && <p className="care-empty">No créneaux on this day. Add a weekly rule below or mark a period here — generation fills the calendar.</p>}
+        {!dayLoading && daySlots.length === 0 && <p className="care-empty">No slots on this day. Add a weekly rule below and the calendar fills itself.</p>}
       </div>
     </section>
 
@@ -239,7 +239,7 @@ export default function AvailabilityPage() {
             <input placeholder="Reason (optional)" value={offForm.reason} onChange={e => setOffForm({ ...offForm, reason: e.target.value })} />
           </div>
           <button className="portal-primary" disabled={busy} onClick={addOff}>{busy ? "Saving…" : <><Ban size={15} /> Mark period unavailable</>}</button>
-          <small>Carves every créneau inside the window out of the calendar and patient view.</small>
+          <small>Carves every slot inside the window out of the calendar and patient view.</small>
         </div>
         <div className="rule-list">{(board?.unavailability ?? []).map(p => <div className="rule-row" key={p.id}>
           <div><strong>{new Date(p.starts_at_utc.endsWith("Z") ? p.starts_at_utc : `${p.starts_at_utc}Z`).toLocaleString("en", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} → {new Date(p.ends_at_utc.endsWith("Z") ? p.ends_at_utc : `${p.ends_at_utc}Z`).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}</strong><small>{p.reason ?? "No reason recorded"}</small></div>

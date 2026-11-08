@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AiLoaderCanvas } from "@/components/ai-loader";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Heart, LockKeyhole, Phone, Sparkles } from "lucide-react";
 import { PortalShell } from "@/components/portal-shell";
@@ -16,8 +17,8 @@ const starters = [
 export default function PatientAssistant() {
   const router = useRouter();
   return <PortalShell portal="patient">
-    <div className="model-back"><Link href="/patient"><ArrowLeft size={15} /> My overview</Link><span>YOUR ASSISTANT · GROUNDED</span></div>
-    <div className="page-heading"><div><span className="page-eyebrow">EXPLAINING RELEASED INFORMATION</span><h1>Ask with confidence<span className="heading-spark">✳</span></h1><p>I answer only from what your care team has shared with you, in simple words, with sources. Not sure about an answer? Send it to your doctor to explain.</p></div><span className="demo-pill"><span /> GROUNDED</span></div>
+    <div className="model-back"><Link href="/patient"><ArrowLeft size={15} /> My overview</Link><span>Your assistant · grounded</span></div>
+    <div className="page-heading"><div><span className="page-eyebrow">Explaining released information</span><h1>Ask with confidence</h1><p>I answer only from what your care team has shared with you, in simple words, with sources. Not sure about an answer? Send it to your doctor to explain.</p></div><span className="demo-pill"><span /> Grounded</span><div className="model-orb mind-orb" title="Drag to turn"><AiLoaderCanvas kind="mind"/></div></div>
     <div className="assistant-layout">
       <div className="assistant-conversation">
         <div className="assistant-conversation-head"><Sparkles size={20} /><div><strong>Results assistant</strong><span>Grounded · plain language · cites records</span></div></div>
@@ -31,11 +32,11 @@ export default function PatientAssistant() {
         />
       </div>
       <aside className="assistant-context">
-        <div className="model-panel"><span className="page-eyebrow">WHAT I MAY USE</span><h2>Released content only</h2>
+        <div className="model-panel"><span className="page-eyebrow">What I may use</span><h2>Released content only</h2>
           <p>Your shared summaries, confirmed shared diagnoses, your own background entries and appointment states. Nothing else exists within my reach — there is no tool that can address another patient or an unreleased record.</p>
           <div className="assistant-source"><Heart size={17} /><span>Shared by your care team with a timestamp</span></div>
         </div>
-        <div className="model-panel"><span className="page-eyebrow">HARD LIMITS</span><h2>Where I stop</h2>
+        <div className="model-panel"><span className="page-eyebrow">Hard limits</span><h2>Where I stop</h2>
           <p>No diagnosis, no medication advice, no doses, no interpretations beyond the released text. When something needs clinical judgement, I say so — and point you to your care team.</p>
           <div className="assistant-source"><Phone size={17} /><span>For anything urgent: call your care team directly — don't wait for chat</span></div>
         </div>

@@ -19,14 +19,14 @@ const ICON: Record<WorklistKind, typeof Pill> = {
 const ORDER: WorklistKind[] = ["PRESCRIPTION_UNSIGNED", "DIAGNOSIS_WORKING", "SUMMARY_NOT_SHARED", "VITALS_STALE", "MESSAGE_UNREAD", "REFILL_REQUESTED", "APPOINTMENT_REQUESTED"];
 
 /** "Decisions pending": everything that is waiting on this clinician, computed by the API from live records. */
-export function WorklistPanel() {
+export function WorklistPanel({ limit = 8 }: { limit?: number } = {}) {
   const { data, mode, error, reload } = useWorklist();
   const reduced = useReducedMotion();
   const items = data?.items ?? [];
 
   return <section className="worklist-panel" aria-labelledby="worklist-title">
     <div className="worklist-head">
-      <div><span className="page-eyebrow">DECISIONS PENDING</span><h2 id="worklist-title">What is waiting on you</h2></div>
+      <div><span className="page-eyebrow">Decisions pending</span><h2 id="worklist-title">What is waiting on you</h2></div>
       <button type="button" className="icon-button" onClick={() => void reload()} aria-label="Refresh worklist"><RefreshCw size={15}/></button>
     </div>
     {data && data.total > 0 && <div className="worklist-counts" role="list">
@@ -39,7 +39,7 @@ export function WorklistPanel() {
     {mode === "live" && items.length === 0 && <div className="worklist-clear"><CircleCheck size={22}/><div><strong>All caught up</strong><small>No unsigned prescriptions, unshared summaries or unread messages.</small></div></div>}
     <ul className="worklist-list">
       <AnimatePresence initial={false}>
-        {items.slice(0, 8).map((item, index) => {
+        {items.slice(0, limit).map((item, index) => {
           const Icon = ICON[item.kind] ?? ClipboardCheck;
           return <motion.li key={`${item.kind}-${item.ref}`} layout={!reduced}
             initial={reduced ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? undefined : { opacity: 0, x: -12 }}
@@ -53,6 +53,6 @@ export function WorklistPanel() {
         })}
       </AnimatePresence>
     </ul>
-    {items.length > 8 && <p className="worklist-more">+{items.length - 8} more in the queue below</p>}
+    {items.length > limit && <p className="worklist-more">+{items.length - limit} more, all reachable from the queue below</p>}
   </section>;
 }
