@@ -27,6 +27,35 @@ const METRICS = [
   { label: "First study of a patient", value: "0.84", unit: "AUROC", note: "Exploratory: falls to 0.70 after 20+ follow-up films (long, sick stays)" },
 ];
 
+/** Locked-test AUROC with 95% patient-bootstrap CI vs the published range on the same NIH official split. */
+const BENCH = [
+  { name: "Edema", auroc: 0.828, ci: [0.811, 0.845], lit: [0.84, 0.89] },
+  { name: "Pneumothorax", auroc: 0.805, ci: [0.787, 0.823], lit: [0.82, 0.88] },
+  { name: "Atelectasis", auroc: 0.738, ci: [0.724, 0.753], lit: [0.75, 0.82] },
+  { name: "Consolidation", auroc: 0.727, ci: [0.711, 0.742], lit: [0.74, 0.80] },
+  { name: "Pneumonia", auroc: 0.676, ci: [0.650, 0.701], lit: [0.70, 0.77] },
+  { name: "Mean of 5", auroc: 0.755, ci: [0.745, 0.765], lit: [0.77, 0.83] },
+];
+const LO = 0.6, HI = 0.95;
+const at = (v: number) => `${((v - LO) / (HI - LO)) * 100}%`;
+
+function Benchmark() {
+  return <div className="ia-bench">
+    {BENCH.map(b => <div key={b.name} className="ia-bench-row">
+      <span>{b.name}</span>
+      <div className="ia-bench-track" role="img" aria-label={`${b.name}: AUROC ${b.auroc} (95% CI ${b.ci[0]}–${b.ci[1]}); published range ${b.lit[0]}–${b.lit[1]}`}>
+        <i className="ia-bench-band" style={{ left: at(b.lit[0]), width: `calc(${at(b.lit[1])} - ${at(b.lit[0])})` }}/>
+        <i className="ia-bench-ci" style={{ left: at(b.ci[0]), width: `calc(${at(b.ci[1])} - ${at(b.ci[0])})` }}/>
+        <i className="ia-bench-dot" style={{ left: at(b.auroc) }}/>
+      </div>
+      <strong>{b.auroc.toFixed(3)}</strong>
+    </div>)}
+    <div className="ia-bench-axis" aria-hidden><span/><div>{[0.6, 0.7, 0.8, 0.9].map(v => <span key={v} style={{ left: at(v) }}>{v.toFixed(2)}</span>)}</div><span/></div>
+    <div className="ia-bench-legend"><span><i className="ia-bench-dot-key" style={{ width: 10, height: 10, borderRadius: "50%", background: "#146f6a" }}/>Our model, NIH official test (95% CI)</span>
+      <span><i style={{ width: 18, height: 10, borderRadius: 3, background: "rgba(112,211,197,.32)" }}/>Published range, same test split</span></div>
+  </div>;
+}
+
 export function ImagingModelWorkspace() {
   const [status, setStatus] = useState<ImagingModelStatus | null>(null);
   const [failed, setFailed] = useState(false);
@@ -67,6 +96,7 @@ export function ImagingModelWorkspace() {
 
       <section className="model-panel"><div className="model-section-top"><span className="page-eyebrow">02 / How well it works</span><span className="model-tag">Locked test</span></div>
         <h2>Useful for edema and pneumothorax, weak for pneumonia</h2>
+        <Benchmark/>
         <div className="aa-metrics">{METRICS.map(m => <div key={m.label} className={`aa-metric${m.warn ? " is-warn" : ""}`}>
           <span className="aa-metric-label">{m.label}</span>
           <div className="aa-metric-value"><strong>{m.value}</strong><small>{m.unit}</small></div>
