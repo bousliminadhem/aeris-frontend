@@ -29,6 +29,15 @@ const QA_TEXT: Record<string, string> = {
   frontal_view_assumed: "view not checked automatically: trained on frontal (PA/AP) films only",
 };
 
+/** Locked NIH official test (K5, configs/test_performance.json): prevalence, flag PPV, sensitivity, specificity, ECE. */
+const TEST: Record<string, { prev: number; ppv: number; sens: number; spec: number }> = {
+  Pneumonia: { prev: 0.0217, ppv: 0.024, sens: 0.964, spec: 0.130 },
+  Pneumothorax: { prev: 0.1041, ppv: 0.135, sens: 0.980, spec: 0.269 },
+  Atelectasis: { prev: 0.1281, ppv: 0.166, sens: 0.934, spec: 0.309 },
+  Consolidation: { prev: 0.0709, ppv: 0.087, sens: 0.972, spec: 0.225 },
+  Edema: { prev: 0.0361, ppv: 0.074, sens: 0.910, spec: 0.571 },
+};
+
 export const isImagingPending = (a?: ImagingAnalysis | null) => !!a && (a.status === "QUEUED" || a.status === "PROCESSING");
 const pct = (p: number) => (p < 0.001 ? "<0.1%" : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`);
 /** Log scale 0.1% → 100%: calibrated probabilities and validated thresholds are small (0.5–5%). */
@@ -118,6 +127,7 @@ function FindingRow({ f, active, canFocus, onFocus }: { f: ImagingFinding; activ
     <div className="ia-row-foot">
       <span className={`ia-chip${flagged ? " is-flagged" : ""}`}>{flagged ? "Flagged for review" : "Not flagged"}</span>
       {f.threshold != null && <span className="ia-thr">{flagged ? `×${r >= 10 ? r.toFixed(0) : r.toFixed(1)} threshold` : `threshold ${pct(f.threshold)}`}</span>}
+      {TEST[f.name] && <span className="ia-thr" title="Share of images carrying this label on the NIH official test set">base rate {pct(TEST[f.name].prev)} · {(f.probability / TEST[f.name].prev).toFixed(1)}× base</span>}
       {canFocus && <span className="ia-see">{active ? "Showing focus" : "See focus"}<ChevronRight size={12}/></span>}
     </div>
   </Tag>;
@@ -169,14 +179,15 @@ function ReadingPanel({ analysis, focus, setFocus, view, onRetry, busy, skipped 
   return <div className="ia-read">
     <div className={`ia-verdict${flagged.length ? " is-flagged" : ""}`}>
       <span className="ia-eyebrow">Model read · research prototype</span>
-      <h4>{flagged.length ? `${flagged.length} finding${flagged.length > 1 ? "s" : ""} flagged for review` : "No target finding flagged"}</h4>
+      <h4>{flagged.length ? <>Strongest signal: {flagged[0].name}</> : "No target finding flagged"}</h4>
       <p>{flagged.length
-        ? "Ranked by distance from the validated threshold. Thresholds are set to catch most cases, so expect false alarms."
-        : "Not an assurance of normality. The five findings below stayed under their validated thresholds."}</p>
+        ? `${flagged.length} of 5 findings flagged for review, strongest first. The model is tuned not to miss, so most flags are false alarms: check them on the image.`
+        : "Not an assurance of normality. The five findings below stayed under their alert thresholds."}</p>
     </div>
     <div className="ia-rows">{findings.map(f => <FindingRow key={f.name} f={f} active={focus.on && focus.finding === f.name}
       canFocus={focusable.has(f.name)} onFocus={() => setFocus({ ...focus, on: true, finding: f.name })}/>)}</div>
-    <div className="ia-scale" aria-hidden><span>0.1%</span><span>1%</span><span>10%</span><span>100%</span><em>calibrated probability · log scale · <b/> validated threshold</em></div>
+    <div className="ia-scale" aria-hidden><span>0.1%</span><span>1%</span><span>10%</span><span>100%</span><em>bar: model probability · <b/> alert threshold · click a flagged finding to see where the model looked</em></div>
+    <Explainer findings={findings}/>
     {warnings.length > 0 && <ul className="ia-warn">{warnings.map(q => <li key={q.code}><AlertTriangle size={13}/>{QA_TEXT[q.code] ?? q.message}</li>)}</ul>}
     <details className="ia-prov"><summary><ChevronRight size={14}/>Provenance and quality</summary>
       <dl>
@@ -189,6 +200,32 @@ function ReadingPanel({ analysis, focus, setFocus, view, onRetry, busy, skipped 
     </details>
     {footer}
   </div>;
+}
+
+
+/** How to read the percentages: every figure is from the locked NIH official test (K5), never re-tuned. */
+function Explainer({ findings }: { findings: ImagingFinding[] }) {
+  const top = findings[0];
+  const t = top ? TEST[top.name] : undefined;
+  return <details className="ia-explain">
+    <summary><Info size={15}/><span>How to read these percentages</span><ChevronRight size={14}/></summary>
+    <div className="ia-explain-body">
+      <section><h5>1 · What the percentage is</h5>
+        <p>A <b>calibrated probability</b> that this image carries the finding&apos;s label, as NIH labels define it (mined from radiology reports, not confirmed by a radiologist).
+          It is the mean of three DenseNet-121 networks, then rescaled by Platt calibration fitted on a held-out set of patients never used for training.</p></section>
+      <section><h5>2 · Calibrated means it can be taken literally</h5>
+        <p>Of all test images scored about 20%, about 20% carried the label. On the locked test the expected calibration error was 0.4 to 0.9 percentage points for four findings, and 4.5 points for pneumothorax, which is three times more frequent in that test list than in training.</p></section>
+      <section><h5>3 · Compare with the base rate, not with 50%</h5>
+        <p>These findings are rare, so scores rarely pass 50%. The fair reference is how common the label is: {t && top ? <>for <b>{top.name}</b>, {pct(t.prev)} of test images. A score of {pct(top.probability)} is <b>{(top.probability / t.prev).toFixed(1)}×</b> that base rate.</> : "see the base rate under each finding."}</p></section>
+      <section><h5>4 · The black tick is the alert threshold</h5>
+        <p>Each threshold was fixed before the test so that at least 85% of positive cases are caught. &ldquo;×15 threshold&rdquo; means the probability is 15 times that threshold. The price of catching nearly everything is many false alarms:</p>
+        <table className="ia-explain-table"><thead><tr><th>Finding</th><th>Base rate</th><th>Caught (sensitivity)</th><th>Negatives cleared (specificity)</th><th>A flag is right</th></tr></thead>
+          <tbody>{Object.entries(TEST).map(([name, v]) => <tr key={name}><td>{name}</td><td>{pct(v.prev)}</td><td>{Math.round(v.sens * 100)}%</td><td>{Math.round(v.spec * 100)}%</td><td>{pct(v.ppv)}</td></tr>)}</tbody></table>
+        <p className="ia-explain-src">NIH ChestX-ray14 official test list: 25,596 images, 2,797 patients, evaluated once with the model frozen. &ldquo;A flag is right&rdquo; is the positive predictive value at that test&apos;s base rate; it changes with how common the finding is where the model is used.</p></section>
+      <section><h5>5 · What it does not say</h5>
+        <p>It is not a diagnosis and not a severity. A finding under its threshold is not ruled out. The figures hold for NIH-like frontal films only; they were not checked on another hospital.</p></section>
+    </div>
+  </details>;
 }
 
 /** One chest study: header, the reading-room viewer and the reading panel, side by side when there is room. */
@@ -214,4 +251,99 @@ export function ImagingStudyCard({ img, src, view, onRetry, busy }: {
 export function ImagingAnalysisCard(props: { analysis?: ImagingAnalysis | null; skipped?: string | null; view: "doctor" | "nurse"; onRetry?: () => void; busy?: boolean }) {
   const [focus, setFocus] = useState<Focus>({ on: false, finding: null, opacity: 60 });
   return <ReadingPanel {...props} focus={focus} setFocus={setFocus}/>;
+}
+
+// ------------------------------------------------------------------------------ imaging workspace
+
+const VIEWS = [
+  { value: "PA", label: "PA", hint: "Frontal, standing" },
+  { value: "AP", label: "AP", hint: "Frontal, bedside" },
+  { value: "LATERAL", label: "Lateral", hint: "Side view · not analysed" },
+] as const;
+
+function studyBadge(img: ImagingRow): { tone: string; text: string } {
+  const a = img.analysis;
+  if (img.analysisSkipped) return { tone: "idle", text: img.analysisSkipped === "LATERAL_VIEW" ? "Lateral · not analysed" : "Not analysed" };
+  if (!a) return { tone: "idle", text: "Not analysed" };
+  if (isImagingPending(a)) return { tone: "live", text: "Analysing…" };
+  if (a.status === "ABSTAINED") return { tone: "warn", text: "Not analysable" };
+  if (a.status === "FAILED") return { tone: "warn", text: "Failed" };
+  const n = a.flagged?.length ?? 0;
+  return n ? { tone: "flag", text: `${n} flag${n > 1 ? "s" : ""} to review` } : { tone: "done", text: "Nothing flagged" };
+}
+
+/**
+ * The whole Imaging tab: 1) upload (view, file, analyse), 2) the list of studies, 3) the selected
+ * study in the reading room. One study is shown at a time so the page reads top to bottom.
+ */
+export function ImagingWorkspace({ rows, srcFor, onUpload, uploading, onRetry, busyKey }: {
+  rows: ImagingRow[]; srcFor: (id: number) => string;
+  onUpload: (file: File, viewPosition: string, note: string) => Promise<void>; uploading: boolean;
+  onRetry: (id: number) => void; busyKey: string;
+}) {
+  const [view, setView] = useState<string>("PA");
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [drag, setDrag] = useState(false);
+  const [picked, setPicked] = useState<number | null>(null);
+  const sorted = [...rows].sort((a, b) => b.id - a.id);
+  const selected = sorted.find(r => r.id === picked) ?? sorted[0];
+
+  const choose = (f?: File | null) => {
+    if (!f) return;
+    if (preview) URL.revokeObjectURL(preview);
+    setFile(f);
+    setPreview(f.type === "image/png" || f.type === "image/jpeg" ? URL.createObjectURL(f) : null);
+  };
+  const submit = async () => {
+    if (!file) return;
+    await onUpload(file, view, note);
+    if (preview) URL.revokeObjectURL(preview);
+    setFile(null); setPreview(null); setNote("");
+    setPicked(null); // newest study is shown first
+  };
+
+  return <div className="ix">
+    <section className="ix-upload" aria-label="Analyse a chest X-ray">
+      <div className="ix-upload-head">
+        <span className="page-eyebrow">New analysis</span>
+        <h2>Analyse a chest X-ray</h2>
+        <p>Frontal PNG or JPEG. The result appears below in a few seconds. The model flags findings for your review; it does not diagnose.</p>
+      </div>
+      <div className="ix-steps">
+        <div className="ix-step"><span className="ix-num">1</span><div className="ix-step-body"><strong>View position</strong>
+          <div className="ix-views" role="radiogroup" aria-label="View position">{VIEWS.map(v =>
+            <button key={v.value} type="button" role="radio" aria-checked={view === v.value} className={view === v.value ? "is-on" : undefined} onClick={() => setView(v.value)}>
+              <b>{v.label}</b><small>{v.hint}</small></button>)}</div></div></div>
+        <div className="ix-step"><span className="ix-num">2</span><div className="ix-step-body"><strong>Image</strong>
+          <label className={`ix-drop${drag ? " is-drag" : ""}${file ? " has-file" : ""}`}
+            onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+            onDrop={e => { e.preventDefault(); setDrag(false); choose(e.dataTransfer.files?.[0]); }}>
+            <input type="file" accept="image/jpeg,image/png,application/dicom" aria-label="Chest X-ray file" onChange={e => { choose(e.target.files?.[0]); e.target.value = ""; }}/>
+            {preview ? <img src={preview} alt="Selected X-ray preview"/> : <ScanLine size={22}/>}
+            <span>{file ? <><b>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · click to change</small></>
+              : <><b>Drop the X-ray here</b><small>or click to browse · PNG, JPEG · max 25 MB</small></>}</span>
+          </label>
+          <input className="ix-note" placeholder="Note (optional)" value={note} onChange={e => setNote(e.target.value)}/></div></div>
+        <div className="ix-step"><span className="ix-num">3</span><div className="ix-step-body"><strong>Run</strong>
+          <button type="button" className="ix-go" disabled={!file || uploading} onClick={submit}>{uploading ? "Uploading…" : "Analyse"}</button>
+          <small>{view === "LATERAL" ? "Lateral views are stored but not sent to the model." : "About 1–3 seconds."}</small></div></div>
+      </div>
+    </section>
+
+    {sorted.length === 0 ? <p className="care-empty">No study yet. Attach a chest X-ray above.</p> : <section className="ix-results" aria-label="Studies">
+      <div className="ix-list-head"><span className="page-eyebrow">Studies · {sorted.length}</span><span>Newest first · click one to open it</span></div>
+      <div className="ix-list" role="tablist" aria-label="Studies">{sorted.map(r => {
+        const b = studyBadge(r);
+        const viewable = r.content_type === "image/png" || r.content_type === "image/jpeg";
+        return <button key={r.id} type="button" role="tab" aria-selected={selected?.id === r.id} className={`ix-thumb${selected?.id === r.id ? " is-on" : ""}`} onClick={() => setPicked(r.id)}>
+          <span className="ix-thumb-img">{viewable ? <img src={srcFor(r.id)} alt="" loading="lazy"/> : <ScanLine size={18}/>}</span>
+          <span className="ix-thumb-text"><b>{r.original_name ?? `Study #${r.id}`}</b><small>{r.view_position ?? "View not set"}</small>
+            <em className={`ix-badge ix-badge-${b.tone}`}>{b.text}</em></span>
+        </button>;
+      })}</div>
+      {selected && <ImagingStudyCard key={selected.id} img={selected} view="doctor" src={srcFor(selected.id)} busy={busyKey === `irerun-${selected.id}`} onRetry={() => onRetry(selected.id)}/>}
+    </section>}
+  </div>;
 }
