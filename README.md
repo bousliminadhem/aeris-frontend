@@ -1,6 +1,6 @@
 # Aeris frontend
 
-> **Repository:** https://github.com/ChedyKorbi/Aeris_ProjetFed_Frontend  ·  Backend API: https://github.com/ChedyKorbi/Aeris_ProjetFed_Backend  ·  AI (audio): https://github.com/ChedyKorbi/Aeris_ProjetFed_AI_Audio
+> **Repository:** https://github.com/ChedyKorbi/Aeris_ProjetFed_Frontend  ·  Backend API: https://github.com/ChedyKorbi/Aeris_ProjetFed_Backend  ·  AI (audio): https://github.com/ChedyKorbi/Aeris_ProjetFed_AI_Audio  ·  AI (vision, chest X-ray): https://github.com/jemliamine10/Aeris_ProjetFed_AI_Vision
 
 **Aeris** is a working-name frontend prototype for the acute respiratory triage project. It includes a video-led landing page and clinician, patient, and admin portals. All identities and records are synthetic. Scheduling and the seeded clinical chart can connect to the local Spring Boot/MySQL demo; the original triage evidence and chat remain scripted fixtures. No trained model or live patient-data connection exists.
 
