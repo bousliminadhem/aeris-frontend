@@ -30,7 +30,33 @@ export type EncounterRow = {
 
 export type VitalRow = { id: number; observed_at: string; type: string; numeric_value: number; unit: string; source: string };
 export type NoteRow = { id: number; author: string; body: string; status: string; version: number; created_at: string };
-export type ImagingRow = { id: number; modality: string; view_position: string | null; acquired_at: string | null; original_name: string | null; content_type: string; file_size_bytes: number; note: string | null; status: string; created_at: string };
+export type ImagingRow = { id: number; modality: string; view_position: string | null; acquired_at: string | null; original_name: string | null; content_type: string; file_size_bytes: number; note: string | null; status: string; created_at: string; analysis?: ImagingAnalysis | null; analysisSkipped?: "DICOM_NOT_SUPPORTED" | "LATERAL_VIEW" | null };
+
+/**
+ * Chest X-ray analysis (CXR worker, called by Spring; the browser never reaches the worker).
+ * Field names follow the worker contract; the nursing view only carries status and summaryText.
+ */
+export type ImagingFinding = { name: string; score: number; probability: number; threshold: number | null; label: "positive" | "negative"; calibrated: boolean; note?: string };
+export type ImagingQualityFlag = { code: string; severity: "abstain" | "warning" | "info"; message: string };
+export type ImagingOverlay = { finding: string; available: boolean; path?: string };
+export type ImagingAnalysis = {
+  jobId: number;
+  status: "QUEUED" | "PROCESSING" | "COMPLETED" | "ABSTAINED" | "FAILED";
+  modelVersion: string | null;
+  requestedAt?: string | null;
+  completedAt: string | null;
+  errorCode: string | null;
+  errorMessage?: string | null;
+  summaryText: string;
+  flagged: string[];
+  findings?: ImagingFinding[];
+  qualityFlags?: ImagingQualityFlag[];
+  overlays?: ImagingOverlay[];
+  preprocessingVersion?: string | null;
+  inputSha256?: string | null;
+  latencyMs?: number | null;
+  intendedUse?: string;
+};
 export type AudioRow = { id: number; kind: string; body_location: string | null; device?: string | null; recorded_at: string | null; original_name: string | null; content_type: string; file_size_bytes: number; duration_seconds: number | null; note: string | null; status: string; created_at: string; analysis?: AudioAnalysis | null };
 export type ContextRow = { id: number; category: string; label: string; detail: string | null; status: string; entered_by_role: string; version: number; recorded_at: string };
 export type EventRow = { id: number; event_type: string; label: string | null; happened_at: string; actor_name: string | null };
@@ -203,6 +229,13 @@ export const rerunAudioAnalysis = (encounterId: string | number, audioId: number
   api<{ jobId: number; status: string }>(`doctor/me/encounters/${encounterId}/audio/${audioId}/analysis`, "POST");
 export type AudioModelStatus = { enabled: boolean; state: "READY" | "LOADING" | "UNAVAILABLE" | "MISCONFIGURED"; modelVersion: string | null; checkedAt: string; queued: number };
 export const fetchAudioModelStatus = () => api<AudioModelStatus>("doctor/me/audio-analysis/status");
+/** Queues chest X-ray analysis for a study whose last job failed (or was never analysed). */
+export const rerunImagingAnalysis = (encounterId: string | number, imagingId: number) =>
+  api<{ jobId: number; status: string }>(`doctor/me/encounters/${encounterId}/imaging/${imagingId}/analysis`, "POST");
+export type ImagingModelStatus = AudioModelStatus;
+export const fetchImagingModelStatus = () => api<ImagingModelStatus>("doctor/me/imaging-analysis/status");
+/** Same-origin URL of a stored model focus overlay (path comes from the chart, never built from user input). */
+export const overlayUrl = (path: string) => `/api/demo/${path}`;
 
 /**
  * Cardiac risk (heart-risk worker, called by Spring; the browser never reaches the worker).

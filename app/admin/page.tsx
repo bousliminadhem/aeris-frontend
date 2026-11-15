@@ -10,7 +10,7 @@ import { PortalShell } from "@/components/portal-shell";
 type User={id:number;email:string;display_name:string;role:string;active:boolean;specialty:string|null};
 type Specialty={id:number;name:string};
 type Audit={id:number;action:string;subject_type:string;subject_id:number;happened_at:string;actor:string};
-const models=[{name:"Lung sounds",type:"Audio · wheeze and crackle detection",live:true},{name:"Cardiac risk",type:"Tabular · coronary disease probability",live:true},{name:"Chest imaging",type:"Vision",live:false},{name:"Clinical language",type:"NLP + retrieval",live:false}];
+const models=[{name:"Lung sounds",type:"Audio · wheeze and crackle detection",live:true},{name:"Cardiac risk",type:"Tabular · coronary disease probability",live:true},{name:"Chest imaging",type:"Vision · 5 chest X-ray findings",live:true},{name:"Clinical language",type:"NLP + retrieval",live:false}];
 export default function AdminPage(){
  const [users,setUsers]=useState<User[]>([]),[audit,setAudit]=useState<Audit[]>([]),[specialties,setSpecialties]=useState<Specialty[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false),[form,setForm]=useState({displayName:"",email:"",role:"DOCTOR",specialtyId:"1",password:"",reason:""});
  const load=useCallback(async()=>{try{const [u,a,s]=await Promise.all([fetch("/api/demo/admin/users",{cache:"no-store"}),fetch("/api/demo/admin/audit",{cache:"no-store"}),fetch("/api/demo/admin/specialties",{cache:"no-store"})]);if(!u.ok||!a.ok)throw Error("Administrative data unavailable");setUsers(await u.json());setAudit(await a.json());if(s.ok)setSpecialties(await s.json());}catch(e){setError(e instanceof Error?e.message:"Could not load")}},[]);

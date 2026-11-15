@@ -101,7 +101,7 @@ export default function NurseEncounterPage() {
         <div className="side-panel"><span className="page-eyebrow">Imaging · {chart.imaging.length}</span><h2>Attached studies</h2>
           {chart.imaging.map((img: ImagingRow) => <div className="enc-media" key={img.id} style={{ marginBottom: 12 }}>
             {(img.content_type === "image/jpeg" || img.content_type === "image/png") ? <img src={nurseMediaUrl("imaging", img.id)} alt={`Chest imaging study #${img.id}`} /> : <div className="enc-media-fallback"><ScanLine size={24} /><span>{img.content_type}</span></div>}
-            <div className="enc-media-meta"><strong>{img.original_name ?? "Imaging study"}</strong><small>{img.view_position ?? "view not set"} · attached {relativeTime(img.created_at)}</small></div></div>)}
+            <div className="enc-media-meta"><strong>{img.original_name ?? "Imaging study"}</strong><small>{img.view_position ?? "view not set"} · attached {relativeTime(img.created_at)}</small>{img.analysis && <small className="ia-nurse-line">{img.analysis.summaryText}</small>}</div></div>)}
           {chart.imaging.length === 0 && <p className="care-empty">No imaging attached.</p>}
           <div className="inline-note"><ScanLine size={16} /> Uploads and interpretation stay with the clinician workspace.</div>
         </div>
