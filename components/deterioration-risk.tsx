@@ -69,6 +69,9 @@ export function RiskTimeline({ history, vitals, labs, threshold }: { history: Ri
   const crossing = pts.find((p, i) => p.r >= threshold && (i === 0 || pts[i - 1].r < threshold));
   const labTimes = Array.from(new Set(labs.map(l => l.measuredAt))).map(s => parseUtc(s)!.getTime()).filter(t => t >= t0 && t <= t1);
   const ticks = Array.from({ length: 5 }, (_, i) => t0 + (i / 4) * (t1 - t0));
+  // over several days an hour alone is ambiguous: show the date too
+  const when = (t: number) => new Date(t).toLocaleString("en", t1 - t0 > 36 * 3600_000
+    ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
   const last = pts[pts.length - 1];
   const series: Series[] = [
     { label: "Heart rate", unit: "bpm", color: "#c0533f", points: [] },
@@ -84,7 +87,7 @@ export function RiskTimeline({ history, vitals, labs, threshold }: { history: Ri
   }
   series.forEach(s => s.points.sort((a, b) => a.t - b.t));
   return <div className="dt-timeline">
-    <svg viewBox={`0 0 ${W} 222`} role="img" aria-label={`Risk over time: ${pts.length} estimates, latest ${pct(last.r)}${crossing ? `, crossed the ${pct(threshold, 0)} alarm threshold at ${new Date(crossing.t).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}` : ""}`}>
+    <svg viewBox={`0 0 ${W} 222`} role="img" aria-label={`Risk over time: ${pts.length} estimates, latest ${pct(last.r)}${crossing ? `, crossed the ${pct(threshold, 0)} alarm threshold at ${when(crossing.t)}` : ""}`}>
       <rect x={X0} y={y(low)} width={X1 - X0} height={Y1 - y(low)} fill="#eef7f5"/>
       <rect x={X0} y={y(threshold)} width={X1 - X0} height={y(low) - y(threshold)} fill="#fdf6ea"/>
       <rect x={X0} y={Y0} width={X1 - X0} height={y(threshold) - Y0} fill="#fdf0ed"/>
@@ -96,10 +99,10 @@ export function RiskTimeline({ history, vitals, labs, threshold }: { history: Ri
       <polyline points={line} fill="none" stroke="#146f6a" strokeWidth={2.5} strokeLinejoin="round"/>
       {pts.map(p => <circle key={p.t} cx={x(p.t)} cy={y(p.r)} r={3} fill="#146f6a"/>)}
       {crossing && <g><circle cx={x(crossing.t)} cy={y(threshold)} r={5} fill="#fff" stroke="#a33a2a" strokeWidth={2}/>
-        <text x={x(crossing.t) - 8} y={y(threshold) + 18} textAnchor="end" className="dt-axis dt-alarm-text">alarm {new Date(crossing.t).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}</text></g>}
+        <text x={x(crossing.t) - 8} y={y(threshold) + 18} textAnchor="end" className="dt-axis dt-alarm-text">first alarm {when(crossing.t)}</text></g>}
       <circle className="dt-pulse" cx={x(last.t)} cy={y(last.r)} r={6} fill={last.r >= threshold ? "#c0533f" : "#146f6a"}/>
       <circle cx={x(last.t)} cy={y(last.r)} r={6} fill={last.r >= threshold ? "#c0533f" : "#146f6a"} stroke="#fff" strokeWidth={2}/>
-      {ticks.map(t => <text key={t} x={x(t)} y={212} textAnchor="middle" className="dt-axis">{new Date(t).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}</text>)}
+      {ticks.map(t => <text key={t} x={x(t)} y={212} textAnchor="middle" className="dt-axis">{when(t)}</text>)}
     </svg>
     {series.filter(s => s.points.length >= 2).map(s => {
       const vs = s.points.map(p => p.v);
