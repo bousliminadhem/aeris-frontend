@@ -27,7 +27,7 @@ export default function NursePage() {
   const active = rows.filter(r => r.status !== "CLOSED");
   return <PortalShell portal="nurse"><CareSyncStatus mode={mode} error={error} />
     <StageHero focus="lungs" signals={false} eyebrow={`${new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })} · nursing`} title="Encounter queue"
-      lede="Patients assigned to your care. Record vitals and lung-sound clips; clinical decisions stay with the treating clinician.">
+      lede="Patients assigned to your care. Record vitals, lab results and lung-sound clips; clinical decisions stay with the treating clinician.">
       <div className="pulse-figures" role="list">
         <button role="listitem" onClick={() => setFilter("ACTIVE")}><strong>{active.length}</strong><span>Active</span></button>
         <button role="listitem" onClick={() => setFilter("NOVITALS")}><strong>{active.filter(r => r.vitals_count === 0).length}</strong><span>No vitals yet</span></button>

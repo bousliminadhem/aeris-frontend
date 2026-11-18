@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowUpRight, AudioLines, BrainCircuit, ChevronDown, FileText, Filter, HeartPulse, MessagesSquare, Plus, ScanLine, Search, Sparkles } from "lucide-react";
+import { Activity, ArrowRight, ArrowUpRight, AudioLines, BrainCircuit, ChevronDown, FileText, Filter, HeartPulse, MessagesSquare, Plus, ScanLine, Search, Sparkles } from "lucide-react";
 import { PortalShell } from "@/components/portal-shell";
 import { CareSyncStatus } from "@/components/care-sync-status";
 import { NotificationCenter } from "@/components/notification-center";
@@ -141,7 +141,8 @@ export default function DoctorPage() {
         <ul className="pulse-legend" aria-label="AI signals">
           <li className="on"><AudioLines size={14}/> Lung sounds · connected</li>
           <li className="on"><HeartPulse size={14}/> Cardiac risk · connected</li>
-          <li><ScanLine size={14}/> Imaging · not connected</li>
+          <li className="on"><Activity size={14}/> Deterioration · connected</li>
+          <li className="on"><ScanLine size={14}/> Imaging · connected</li>
           <li><FileText size={14}/> Notes · not connected</li>
         </ul>
       </div>

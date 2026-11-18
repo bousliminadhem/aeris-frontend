@@ -18,8 +18,9 @@ const ACTIONS: Record<Portal, { label: string; hint: string; href: string }[]> =
     { label: "Decide refill requests", hint: "Triage queue", href: "/doctor#refills" },
     { label: "Block time off", hint: "Availability", href: "/doctor/availability" },
     { label: "Ask the clinical assistant", hint: "Grounded in your encounters", href: "/doctor/ai/assistant" },
+    { label: "Deterioration early-warning model", hint: "Status, figures and limits", href: "/doctor/ai/deterioration" },
   ],
-  nurse: [{ label: "Open the encounter queue", hint: "Record vitals and lung sounds", href: "/nurse" }],
+  nurse: [{ label: "Open the encounter queue", hint: "Record vitals, labs and lung sounds", href: "/nurse" }],
   patient: [
     { label: "Book a visit", hint: "Find a doctor and a time", href: "/patient/doctors" },
     { label: "Message my care team", hint: "Secure messages", href: "/patient/messages" },

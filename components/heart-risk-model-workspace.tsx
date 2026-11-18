@@ -57,7 +57,7 @@ export function HeartRiskModelWorkspace() {
   const flags = m ? [...(c?.fairness_flags_dev ?? []).map(f => `Clinic model · ${flag(f)}`), ...(i?.fairness_flags_dev ?? []).map(f => `Intake model · ${flag(f)}`)] : [];
 
   return <>
-    <div className="model-back"><Link href="/doctor/ai"><ArrowLeft size={15}/> AI models</Link><span>Model 4 of 4</span></div>
+    <div className="model-back"><Link href="/doctor/ai"><ArrowLeft size={15}/> AI models</Link><span>Model 4 of 5</span></div>
     <div className="model-heading" style={{ "--signal-color": "#d3aa85" } as React.CSSProperties}>
       <div><span className="page-eyebrow">Tabular model · research prototype · connected</span><h1>Cardiac risk</h1>
         <p>Estimates the probability that coronary artery disease would be found on angiography, from up to eleven routine clinical values. An advisory estimate for the clinician, never shown to patients.</p></div>

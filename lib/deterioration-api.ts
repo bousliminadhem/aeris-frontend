@@ -85,3 +85,12 @@ export const NORMAL: Record<string, string> = {
 };
 
 export const BAND_LABEL: Record<RiskBand, string> = { low: "Low", elevated: "Elevated", high: "High" };
+
+export type EvalFigures = { auroc: number | null; auroc_ci: [number, number]; auprc: number | null; cal_slope: number | null;
+  warned_in_24h_pct: number | null; median_lead_time_h: number | null; non_septic_false_alarm_pct: number | null;
+  flags_per_patient_day: number | null; precision_of_flags_pct: number | null };
+export type DeteriorationModel = { enabled: boolean; state: "READY" | "LOADING" | "UNAVAILABLE" | "MISCONFIGURED";
+  modelVersion: string | null; threshold: number | null; checkedAt: string; estimates: number;
+  evaluation: { test_set: string; prevalence: number; development_auroc: number | null; model: EvalFigures; news2_lite: EvalFigures | null } | null };
+/** Live worker status and the locked set B figures, as read by Spring from the worker. */
+export const fetchDeteriorationModel = () => api<DeteriorationModel>("doctor/me/deterioration/model");

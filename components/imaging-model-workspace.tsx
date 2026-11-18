@@ -70,7 +70,7 @@ export function ImagingModelWorkspace() {
   const StateIcon = state?.icon ?? CircleDashed;
 
   return <>
-    <div className="model-back"><Link href="/doctor/ai"><ArrowLeft size={15}/> AI models</Link><span>Model 1 of 4</span></div>
+    <div className="model-back"><Link href="/doctor/ai"><ArrowLeft size={15}/> AI models</Link><span>Model 1 of 5</span></div>
     <div className="model-heading" style={{ "--signal-color": "#79bdad" } as React.CSSProperties}>
       <div><span className="page-eyebrow">Vision model · research prototype · connected</span><h1>Chest imaging</h1>
         <p>Reads a frontal chest radiograph and flags five findings for clinician review, with a calibrated probability, the validated threshold, quality checks and where it looked. Not a diagnosis.</p></div>
