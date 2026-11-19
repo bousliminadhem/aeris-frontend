@@ -60,7 +60,8 @@ export function RiskTimeline({ history, vitals, labs, threshold }: { history: Ri
   const firstVital = vitals.map(v => parseUtc(v.observed_at)!.getTime()).sort((a, b) => a - b)[0];
   const t1 = pts[pts.length - 1].t;
   const t0 = Math.min(pts[0].t, firstVital ?? pts[0].t, t1 - 3600_000);
-  const W = 680, X0 = 44, X1 = 600, Y0 = 12, Y1 = 190;
+  // left gutter holds the y labels and the vital names; the right column holds the latest values
+  const W = 680, X0 = 104, X1 = 580, Y0 = 12, Y1 = 190, VX = 676;
   const rMax = Math.max(0.12, ...pts.map(p => p.r * 1.15), threshold * 1.6);
   const x = (t: number) => X0 + ((t - t0) / Math.max(t1 - t0, 1)) * (X1 - X0);
   const y = (r: number) => Y1 - (r / rMax) * (Y1 - Y0);
@@ -68,7 +69,10 @@ export function RiskTimeline({ history, vitals, labs, threshold }: { history: Ri
   const low = 0.02;
   const crossing = pts.find((p, i) => p.r >= threshold && (i === 0 || pts[i - 1].r < threshold));
   const labTimes = Array.from(new Set(labs.map(l => l.measuredAt))).map(s => parseUtc(s)!.getTime()).filter(t => t >= t0 && t <= t1);
-  const ticks = Array.from({ length: 5 }, (_, i) => t0 + (i / 4) * (t1 - t0));
+  // y labels: skip one that would sit on top of the previous one (2 % and 5 % are close on a tall scale)
+  const yLabels = [0, low, threshold, rMax * 0.85].sort((a, b) => a - b)
+    .reduce<number[]>((kept, r) => kept.length && y(kept[kept.length - 1]) - y(r) < 13 ? kept : [...kept, r], []);
+  const ticks = Array.from({ length: 4 }, (_, i) => t0 + (i / 3) * (t1 - t0));   // 4 labels: dated ones need the room
   // over several days an hour alone is ambiguous: show the date too
   const when = (t: number) => new Date(t).toLocaleString("en", t1 - t0 > 36 * 3600_000
     ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
@@ -87,31 +91,37 @@ export function RiskTimeline({ history, vitals, labs, threshold }: { history: Ri
   }
   series.forEach(s => s.points.sort((a, b) => a.t - b.t));
   return <div className="dt-timeline">
-    <svg viewBox={`0 0 ${W} 222`} role="img" aria-label={`Risk over time: ${pts.length} estimates, latest ${pct(last.r)}${crossing ? `, crossed the ${pct(threshold, 0)} alarm threshold at ${when(crossing.t)}` : ""}`}>
+    <svg viewBox={`0 0 ${W} ${Y1 + 42}`} role="img" aria-label={`Risk over time: ${pts.length} estimates, latest ${pct(last.r)}${crossing ? `, crossed the ${pct(threshold, 0)} alarm threshold at ${when(crossing.t)}` : ""}`}>
       <rect x={X0} y={y(low)} width={X1 - X0} height={Y1 - y(low)} fill="#eef7f5"/>
       <rect x={X0} y={y(threshold)} width={X1 - X0} height={y(low) - y(threshold)} fill="#fdf6ea"/>
       <rect x={X0} y={Y0} width={X1 - X0} height={y(threshold) - Y0} fill="#fdf0ed"/>
       <line x1={X0} x2={X1} y1={y(threshold)} y2={y(threshold)} stroke="#a33a2a" strokeWidth={1.5} strokeDasharray="5 4"/>
-      <text x={X0 + 4} y={y(threshold) - 6} className="dt-axis dt-alarm-text">alarm {pct(threshold, 0)}</text>
-      {[0, low, threshold, rMax * 0.85].map(r => <text key={r} x={X0 - 6} y={y(r) + 4} textAnchor="end" className="dt-axis">{(r * 100).toFixed(r < 0.1 ? 0 : 0)} %</text>)}
-      {labTimes.map(t => <g key={t}><line x1={x(t)} x2={x(t)} y1={Y0} y2={Y1} stroke="#146f6a" strokeDasharray="3 3"/><text x={x(t) - 4} y={Y0 + 12} textAnchor="end" className="dt-axis dt-lab-text">labs</text></g>)}
+      <text x={X1 + 6} y={y(threshold) + 4} className="dt-axis dt-alarm-text">alarm {pct(threshold, 0)}</text>
+      {yLabels.map(r => <text key={r} x={X0 - 8} y={y(r) + 4} textAnchor="end" className="dt-axis">{Math.round(r * 100)} %</text>)}
+      <text x={X0 - 8} y={Y1 + 15} textAnchor="end" className="dt-axis dt-lab-text">Labs</text>
+      <line x1={X0} x2={X1} y1={Y1 + 11} y2={Y1 + 11} stroke="#d5e2df"/>
+      {labTimes.map(t => <line key={t} x1={x(t)} x2={x(t)} y1={Y1 + 5} y2={Y1 + 17} stroke="#146f6a" strokeWidth={1.5}/>)}
       <polygon points={`${x(pts[0].t)},${Y1} ${line} ${x(last.t)},${Y1}`} fill="#146f6a" fillOpacity={0.08}/>
       <polyline points={line} fill="none" stroke="#146f6a" strokeWidth={2.5} strokeLinejoin="round"/>
-      {pts.map(p => <circle key={p.t} cx={x(p.t)} cy={y(p.r)} r={3} fill="#146f6a"/>)}
-      {crossing && <g><circle cx={x(crossing.t)} cy={y(threshold)} r={5} fill="#fff" stroke="#a33a2a" strokeWidth={2}/>
-        <text x={x(crossing.t) - 8} y={y(threshold) + 18} textAnchor="end" className="dt-axis dt-alarm-text">first alarm {when(crossing.t)}</text></g>}
+      {pts.length <= 60 && pts.map(p => <circle key={p.t} cx={x(p.t)} cy={y(p.r)} r={3} fill="#146f6a"/>)}
+      {crossing && <circle cx={x(crossing.t)} cy={y(threshold)} r={5} fill="#fff" stroke="#a33a2a" strokeWidth={2}/>}
       <circle className="dt-pulse" cx={x(last.t)} cy={y(last.r)} r={6} fill={last.r >= threshold ? "#c0533f" : "#146f6a"}/>
       <circle cx={x(last.t)} cy={y(last.r)} r={6} fill={last.r >= threshold ? "#c0533f" : "#146f6a"} stroke="#fff" strokeWidth={2}/>
-      {ticks.map(t => <text key={t} x={x(t)} y={212} textAnchor="middle" className="dt-axis">{when(t)}</text>)}
+      {ticks.map((t, i) => <text key={t} x={x(t)} y={Y1 + 36} textAnchor={i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle"} className="dt-axis">{when(t)}</text>)}
     </svg>
+    {(crossing || labTimes.length > 0) && <p className="dt-timeline-note">
+      {crossing && <><span className="dt-key-alarm"/> First crossed the alarm on {when(crossing.t)}</>}
+      {crossing && labTimes.length > 0 && " · "}
+      {labTimes.length > 0 && <><span className="dt-key-lab"/> {labTimes.length} lab sample{labTimes.length === 1 ? "" : "s"}</>}</p>}
     {series.filter(s => s.points.length >= 2).map(s => {
       const vs = s.points.map(p => p.v);
       const lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo || 1;
       const pl = s.points.map(p => `${x(p.t).toFixed(1)},${(26 - ((p.v - lo) / span) * 22).toFixed(1)}`).join(" ");
       return <svg key={s.label} viewBox={`0 0 ${W} 30`} role="img" aria-label={`${s.label} from ${vs[0]} to ${vs[vs.length - 1]} ${s.unit}`}>
         <text x={0} y={19} className="dt-spark-label">{s.label}</text>
+        <line x1={X0} x2={X1} y1={27} y2={27} stroke="#edf2f1"/>
         <polyline points={pl} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round"/>
-        <text x={676} y={19} textAnchor="end" className="dt-spark-last">{vs[vs.length - 1]} {s.unit}</text>
+        <text x={VX} y={19} textAnchor="end" className="dt-spark-last">{vs[vs.length - 1]} {s.unit}</text>
       </svg>;
     })}
   </div>;

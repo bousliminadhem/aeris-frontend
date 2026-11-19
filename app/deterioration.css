@@ -31,7 +31,10 @@
 .dt-scale-labels{display:grid;grid-template-columns:2fr 3fr 10fr;gap:3px;font-size:12px;color:#5d6b73}
 .dt-timeline svg{width:100%;height:auto;display:block}
 .dt-axis{font-size:11px;fill:#5d6b73}.dt-alarm-text{fill:#a33a2a}.dt-lab-text{fill:#146f6a}
-.dt-spark-label{font-size:12px;fill:#3f4c53}.dt-spark-last{font-size:12px;fill:#101d24;font-weight:600}
+.dt-spark-label{font-size:12px;fill:#3f4c53}
+.dt-timeline-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px;font-size:13px;color:#5d6b73}
+.dt-key-alarm{width:10px;height:10px;border-radius:50%;border:2px solid #a33a2a;background:#fff}
+.dt-key-lab{width:2px;height:12px;background:#146f6a}.dt-spark-last{font-size:12px;fill:#101d24;font-weight:600}
 .dt-pulse{animation:dt-pulse 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes dt-pulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.8)}}
 .dt-factors{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}

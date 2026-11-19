@@ -68,7 +68,7 @@ export function DeteriorationModelWorkspace() {
         <div className="model-placeholder-grid">
           <div><span>Inputs</span><strong>7 vital signs + 13 lab results + age + sex</strong></div>
           <div><span>Horizon</span><strong>Sepsis criteria within 6 h</strong></div>
-          <div><span>Alarm threshold</span><strong>{status?.threshold ? `${(status.threshold * 100).toFixed(1)} %` : "—"} (about 2 alarms per patient-day)</strong></div>
+          <div><span>Alarm threshold</span><strong>{status?.threshold ? `${(status.threshold * 100).toFixed(1)} %` : "—"} (budget: at most 2 alarms per patient-day)</strong></div>
           <div><span>Declines when</span><strong>No heart rate, SpO2, respiratory rate or systolic BP in 12 h, or under 14</strong></div>
         </div>
       </section>
