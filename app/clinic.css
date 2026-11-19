@@ -1,0 +1,85 @@
+/* Clinic layout: ward board, rooms and beds, stay panel, rounds, arrivals, handoff, facility setup. */
+.cl-board{display:flex;flex-direction:column;gap:22px;margin-top:22px}
+.cl-unit{border:1px solid var(--line);border-radius:22px;background:#fff;padding:20px 22px}
+.cl-unit-head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.cl-unit-head h2{font-family:var(--display);font-weight:400;font-size:25px;margin:4px 0 0}
+.cl-unit-figures{display:flex;flex-wrap:wrap;gap:6px}
+.cl-unit-figures span{padding:6px 11px;border-radius:999px;background:#f5f8f7;font-size:13px;color:#3f4c53}
+.cl-unit-figures b{color:#101d24}
+.cl-fig-late{background:#fdf1e2 !important;color:#7a4708 !important}
+.cl-fig-alert{background:#fbeae6 !important;color:#a33a2a !important}
+.cl-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.cl-room{border:1px solid #e3ebe9;border-radius:16px;padding:12px;background:#fbfcfc;display:flex;flex-direction:column;gap:10px;min-width:0}
+.cl-room-head{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px}
+.cl-room-head span{display:inline-flex;gap:6px;align-items:center}
+.cl-room-head small{font-weight:400;color:#5d6b73;text-transform:capitalize}
+.cl-beds{display:flex;flex-direction:column;gap:10px}
+.cl-bed{border-radius:12px;padding:11px 12px;background:#fff;border:1px solid #e3ebe9;display:flex;flex-direction:column;gap:4px;min-width:0}
+.cl-bed-available{border-style:dashed;background:#f7fbfa}
+.cl-bed-cleaning{background:#fdf9f1;border-color:#f1dfbf}
+.cl-bed-out_of_service{background:#f2f4f4;opacity:.8}
+.cl-bed-private{background:#f5f7f7}
+.cl-bed-late{border-color:#e9b56e;box-shadow:inset 3px 0 0 #d08a2c}
+.cl-bed-alert{border-color:#e6a597;box-shadow:inset 3px 0 0 #c0533f;background:#fffaf9}
+.cl-bed-top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px}
+.cl-bed-status{font-size:12px;color:#5d6b73}
+.cl-risk{display:inline-flex;gap:6px;align-items:center;font-size:13px}
+.cl-patient{font-weight:700;color:#101d24;font-size:15.5px;text-decoration:none}
+.cl-patient:hover{text-decoration:underline}
+.cl-muted{margin:0;color:#5d6b73;font-size:13px}
+.cl-free{padding:10px 0}
+.cl-reason{margin:0;font-size:13.5px;color:#3f4c53;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cl-rounds{display:inline-flex;gap:5px;align-items:center;align-self:flex-start;padding:4px 9px;border-radius:999px;font-size:12.5px;font-weight:600}
+.cl-rounds-on_time{background:#e8f6f3;color:#146f6a}
+.cl-rounds-due{background:#fdf1e2;color:#7a4708}
+.cl-rounds-overdue{background:#fbeae6;color:#a33a2a}
+.cl-bed-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.cl-small{min-height:36px !important;padding:0 12px !important;font-size:13px !important;display:inline-flex;gap:5px;align-items:center}
+.cl-visit{padding:4px 2px;display:flex;flex-direction:column;gap:2px}
+.cl-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.cl-tabs button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer}
+.cl-tabs button[aria-pressed=true]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+/* stay panel (doctor encounter) */
+.cl-stay{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-start;justify-content:space-between;border:1px solid var(--line);border-radius:18px;padding:16px 20px;background:#fff;margin:0 0 18px}
+.cl-stay-main{flex:1 1 360px;min-width:0}
+.cl-stay-main h3{font-size:18px;margin:4px 0 4px}
+.cl-stay-main .cl-muted{margin-top:3px}
+.cl-stay-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cl-inline{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+.cl-inline select,.cl-form select,.cl-form input{min-height:42px;padding:0 10px;border:1px solid #c9d6d3;border-radius:10px;font:inherit;background:#fff}
+.cl-form{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding-top:12px;border-top:1px solid #e3ebe9}
+.cl-form label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600}
+.cl-wide{grid-column:1/-1}
+.cl-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+/* rounds list (nurse) */
+.cl-roundlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cl-roundlist li{display:grid;grid-template-columns:110px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid #e3ebe9;border-radius:14px;background:#fff}
+.cl-roundlist .cl-bedcode{font-family:"IBM Plex Mono",monospace;font-size:13px;color:#3f4c53}
+@media (max-width:720px){.cl-roundlist li{grid-template-columns:1fr;gap:6px}}
+/* arrivals */
+.cl-arrivals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cl-arrivals li{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid #e3ebe9;border-radius:14px;background:#fff}
+.cl-arrivals time{font-family:"IBM Plex Mono",monospace;font-size:14px;font-weight:600;min-width:56px}
+.cl-arrival-who{flex:1 1 240px;min-width:0}
+.cl-arrival-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cl-done{display:inline-flex;gap:6px;align-items:center;color:#146f6a;font-weight:600;font-size:14px}
+/* handoff */
+.cl-handoff{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:18px}
+.cl-handoff article{border:1px solid var(--line);border-radius:18px;background:#fff;padding:16px 18px;display:flex;flex-direction:column;gap:8px;break-inside:avoid}
+.cl-handoff h3{margin:0;font-size:17px}
+.cl-handoff ul{margin:0;padding-left:18px;font-size:13.5px;color:#3f4c53}
+.cl-vitals{display:flex;flex-wrap:wrap;gap:6px}
+.cl-vitals span{padding:4px 9px;border-radius:8px;background:#f5f8f7;font-size:13px}
+.cl-change{font-size:13px;font-weight:600}
+.cl-change.up{color:#a33a2a}.cl-change.down{color:#146f6a}
+@media print{.side-nav,.sidebar,.topbar,.cl-noprint,.mobile-portal-nav{display:none !important}.cl-handoff{grid-template-columns:1fr 1fr}}
+/* facility (admin) */
+.cl-admin-forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:end;margin-top:12px}
+.cl-admin-forms label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}
+.cl-admin-forms input,.cl-admin-forms select{min-height:40px;padding:0 10px;border:1px solid #c9d6d3;border-radius:10px;font:inherit;background:#fff}
+.cl-nurses{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px}
+.cl-nurse{display:inline-flex;gap:6px;align-items:center;padding:4px 6px 4px 11px;border-radius:999px;background:#e8f6f3;color:#0d4f4b}
+.cl-nurse button{border:0;background:none;cursor:pointer;color:inherit;font-size:15px;line-height:1;min-width:24px;min-height:24px}
+.cl-bedstate{font:inherit;font-size:12px;min-height:30px;border:1px solid #c9d6d3;border-radius:8px;background:#fff}
+.cl-mystay{border:1px solid var(--line);border-radius:22px;background:#fff;padding:20px 22px;margin:18px 0}
+.cl-mystay h2{font-family:var(--display);font-weight:400;font-size:24px;margin:4px 0 6px}

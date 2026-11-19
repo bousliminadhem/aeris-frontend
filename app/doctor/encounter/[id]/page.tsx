@@ -30,6 +30,7 @@ import { getDeteriorationRisk, type DeteriorationEstimate } from "@/lib/deterior
 import { AssistantChat } from "@/components/assistant-chat";
 import { askDoctor, fetchBrief } from "@/lib/grounded-api";
 import { Dialog } from "@/components/dialog";
+import { AdmissionPanel } from "@/components/clinic";
 import { errorMessage } from "@/lib/api-client";
 import { EncounterDocuments } from "@/components/encounter-documents";
 import { documentUrl, draftExplainer } from "@/lib/documents-api";
@@ -180,6 +181,7 @@ export default function EncounterPage() {
       <button type="button" className={`glance-tile glance-ai${det?.status === "COMPLETED" && det.riskBand === "high" ? " glance-alert" : ""}`} onClick={() => setTab("Vitals")}><span>Deterioration risk</span><strong className={`glance-text${det?.status === "COMPLETED" && det.riskBand ? ` dt-t-${det.riskBand}` : ""}`}>{det === undefined ? "…" : !det ? "Not estimated" : det.status === "COMPLETED" && det.calibratedRisk != null ? `${det.riskBand ? det.riskBand[0].toUpperCase() + det.riskBand.slice(1) : ""} · ${(det.calibratedRisk * 100).toFixed(1)} %` : det.status === "ABSTAINED" ? "Not enough data" : det.status === "FAILED" ? "Service unavailable" : "Running…"}</strong><small>Next 6 h · research model{det?.completeness === "PARTIAL" ? " · no labs" : ""}</small></button>
       <div className="glance-tile glance-status"><span>Status</span><strong className="glance-text">{STATUS_LABEL[encounter.status] ?? encounter.status}</strong><small>Last activity {relativeTime(lastEvent?.happened_at ?? encounter.occurred_at)}</small></div>
     </section>
+    <AdmissionPanel encounterId={encounter.id} readOnly={encounter.status==="CLOSED"} onChange={load}/>
     <div className="detail-tabs" role="tablist" aria-label="Encounter sections">{tabs.map(({name,icon:Icon},i)=><button key={name} role="tab" aria-selected={tab===name} title={`${name} (${i+1})`} className={tab===name?"detail-tab active":"detail-tab"} onClick={()=>setTab(name)}><Icon size={16}/>{name}{name==="Imaging"&&` · ${evidenceCounts.imaging}`}{name==="Audio"&&` · ${evidenceCounts.audio}`}{name==="Vitals"&&` · ${evidenceCounts.vitals}`}</button>)}<span className="tab-keys" aria-hidden>Keys 1–6 switch · R review · A assistant</span></div>
 
     {tab==="Overview"&&<div className="overview-grid"><div className="overview-main"><div className="panel-title"><div><span className="page-eyebrow">The evidence</span><h2>Four signals, in context.</h2></div><span className="panel-meta">Recorded evidence · no model output</span></div>

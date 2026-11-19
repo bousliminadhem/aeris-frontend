@@ -14,13 +14,17 @@ type Page = { href: string; label: string };
 const ACTIONS: Record<Portal, { label: string; hint: string; href: string }[]> = {
   doctor: [
     { label: "Start a new encounter", hint: "Opens the intake form", href: "/doctor?new=1" },
+    { label: "Open the ward board", hint: "Units, rooms, beds and inpatients", href: "/doctor/ward" },
     { label: "Review appointment requests", hint: "Confirm or propose a time", href: "/doctor/appointments" },
     { label: "Decide refill requests", hint: "Triage queue", href: "/doctor#refills" },
     { label: "Block time off", hint: "Availability", href: "/doctor/availability" },
     { label: "Ask the clinical assistant", hint: "Grounded in your encounters", href: "/doctor/ai/assistant" },
     { label: "Deterioration early-warning model", hint: "Status, figures and limits", href: "/doctor/ai/deterioration" },
   ],
-  nurse: [{ label: "Open the encounter queue", hint: "Record vitals, labs and lung sounds", href: "/nurse" }],
+  nurse: [{ label: "Open the encounter queue", hint: "Record vitals, labs and lung sounds", href: "/nurse" },
+    { label: "Start my rounds", hint: "Patients due for measurements", href: "/nurse/ward" },
+    { label: "Check in a patient", hint: "Today's arrivals", href: "/nurse/arrivals" },
+    { label: "Prepare the shift handoff", hint: "What changed per patient", href: "/nurse/handoff" }],
   patient: [
     { label: "Book a visit", hint: "Find a doctor and a time", href: "/patient/doctors" },
     { label: "Message my care team", hint: "Secure messages", href: "/patient/messages" },
@@ -30,6 +34,7 @@ const ACTIONS: Record<Portal, { label: string; hint: string; href: string }[]> =
   ],
   admin: [
     { label: "Provision an account", hint: "Users & roles", href: "/admin#users" },
+    { label: "Set up units, rooms and beds", hint: "Facility", href: "/admin/facility" },
     { label: "Read the audit log", hint: "Accountability", href: "/admin#audit" },
   ],
 };

@@ -7,6 +7,7 @@ import "./account.css";
 import "./care.css";
 import "./refine.css";
 import "./deterioration.css";
+import "./clinic.css";
 
 const questrial = localFont({ src: "./fonts/questrial.woff2", variable: "--font-questrial", display: "swap" });
 const urbanist = localFont({

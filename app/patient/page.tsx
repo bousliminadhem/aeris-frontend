@@ -8,6 +8,7 @@ import { NotificationCenter } from "@/components/notification-center";
 import { ProfileBanner } from "@/components/profile-setup";
 import { PatientTimeline } from "@/components/patient-timeline";
 import { ClinicScene } from "@/components/clinic-scene";
+import { MyStayCard } from "@/components/my-stay";
 import {
   fetchCareTeam,
   fetchPatientAppointments,
@@ -117,6 +118,7 @@ export default function PatientPage() {
       </div>
       <div className="patient-welcome-scene"><ClinicScene focus="lungs" signals={false} tone="light"/></div>
     </div>
+    <MyStayCard />
     <section className="next-steps" aria-labelledby="next-title">
       <div className="dash-head"><div><h2 id="next-title">Next steps</h2><p>Worked out from your own records. One tap each.</p></div>
         <div className="quick-chips" aria-label="Quick actions">

@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Activity, ArrowLeft, BookOpen, Bell, BrainCircuit, CalendarDays, ClipboardList, Clock3, FileHeart, HeartPulse, LayoutDashboard, LogOut, MessageCircle, MessagesSquare, MoreHorizontal, Search, Sparkles, UserRound, Users, X } from "lucide-react";
+import { Activity, ArrowLeft, BedDouble, BookOpen, Bell, BrainCircuit, Building2, CalendarDays, ClipboardList, Clock3, DoorOpen, FileHeart, HeartPulse, LayoutDashboard, LogOut, MessageCircle, MessagesSquare, MoreHorizontal, Search, Sparkles, UserRound, Users, X } from "lucide-react";
 import { Brand } from "./brand";
 import { CommandPalette } from "./command-palette";
 
 type Portal = "doctor" | "patient" | "admin" | "nurse";
 const config = {
-  doctor: { title: "Clinician workspace", links: [{ href: "/doctor", label: "Triage queue", short: "Queue", icon: LayoutDashboard }, { href: "/doctor/messages", label: "Messages", icon: MessagesSquare }, { href: "/doctor/appointments", label: "Appointments", short: "Schedule", icon: CalendarDays }, { href: "/doctor/patients", label: "Patient records", short: "Patients", icon: FileHeart }, { href: "/doctor/availability", label: "Availability", icon: Clock3 }, { href: "/doctor/ai", label: "AI models", icon: BrainCircuit }, { href: "/doctor/ai/assistant", label: "Clinical assistant", icon: MessageCircle }] },
+  doctor: { title: "Clinician workspace", links: [{ href: "/doctor", label: "Triage queue", short: "Queue", icon: LayoutDashboard }, { href: "/doctor/ward", label: "Ward board", short: "Ward", icon: BedDouble }, { href: "/doctor/messages", label: "Messages", icon: MessagesSquare }, { href: "/doctor/appointments", label: "Appointments", short: "Schedule", icon: CalendarDays }, { href: "/doctor/patients", label: "Patient records", short: "Patients", icon: FileHeart }, { href: "/doctor/availability", label: "Availability", icon: Clock3 }, { href: "/doctor/ai", label: "AI models", icon: BrainCircuit }, { href: "/doctor/ai/assistant", label: "Clinical assistant", icon: MessageCircle }] },
   patient: { title: "Patient portal", links: [{ href: "/patient", label: "Overview", short: "Home", icon: HeartPulse }, { href: "/patient/appointments", label: "Appointments", short: "Visits", icon: CalendarDays }, { href: "/patient/messages", label: "Messages", icon: MessagesSquare }, { href: "/patient/records", label: "My records", short: "Records", icon: FileHeart }, { href: "/patient/vitals", label: "Health log", icon: Activity }, { href: "/patient/doctors", label: "Find a doctor", icon: Search }, { href: "/patient/checker", label: "Symptom guide", icon: Sparkles }, { href: "/patient/assistant", label: "My assistant", icon: MessageCircle }, { href: "/patient/ai", label: "AI in my care", icon: BrainCircuit }] },
-  nurse: { title: "Nursing workspace", links: [{ href: "/nurse", label: "Encounter queue", short: "Queue", icon: Activity }] },
-  admin: { title: "Admin console", links: [{ href: "/admin", label: "Overview", icon: LayoutDashboard }, { href: "/admin#models", label: "Model status", icon: Activity }, { href: "/admin#users", label: "Users & roles", icon: Users }, { href: "/admin#audit", label: "Audit log", icon: ClipboardList }, { href: "/admin/guidelines", label: "Guideline corpus", icon: BookOpen }] },
+  nurse: { title: "Nursing workspace", links: [{ href: "/nurse", label: "Encounter queue", short: "Queue", icon: Activity }, { href: "/nurse/ward", label: "My unit · rounds", short: "Rounds", icon: BedDouble }, { href: "/nurse/arrivals", label: "Arrivals", short: "Arrivals", icon: DoorOpen }, { href: "/nurse/handoff", label: "Shift handoff", short: "Handoff", icon: ClipboardList }] },
+  admin: { title: "Admin console", links: [{ href: "/admin", label: "Overview", icon: LayoutDashboard }, { href: "/admin#models", label: "Model status", icon: Activity }, { href: "/admin#users", label: "Users & roles", icon: Users }, { href: "/admin#audit", label: "Audit log", icon: ClipboardList }, { href: "/admin/facility", label: "Facility", icon: Building2 }, { href: "/admin/guidelines", label: "Guideline corpus", icon: BookOpen }] },
 };
 
 export function PortalShell({ portal, children }: { portal: Portal; children: React.ReactNode }) {
@@ -23,7 +23,7 @@ export function PortalShell({ portal, children }: { portal: Portal; children: Re
   const [palette, setPalette] = useState(false);
   const [more, setMore] = useState(false);
   useEffect(() => { fetch("/api/auth/me", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(data => { if (data?.role?.toLowerCase() === portal) setPerson({ name: data.display_name, subtitle: portal === "doctor" ? data.specialty ?? "Clinician" : portal === "patient" ? "Patient" : portal === "nurse" ? "Nursing" : "Workspace admin" }); else router.replace("/session/renew"); }).catch(() => router.replace("/session/renew")); }, [portal, router]);
-  useEffect(() => { if (portal !== "doctor" && portal !== "patient") return; fetch(`/api/demo/${portal}/me/notifications`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(box => { if (box?.unreadCount != null) setUnread(box.unreadCount); }).catch(() => undefined); }, [portal]);
+  useEffect(() => { if (portal === "admin") return; fetch(`/api/demo/${portal}/me/notifications`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(box => { if (box?.unreadCount != null) setUnread(box.unreadCount); }).catch(() => undefined); }, [portal]);
   // Ctrl/Cmd+K opens the palette from anywhere in the portal.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette(p => !p); } };
