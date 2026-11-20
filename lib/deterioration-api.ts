@@ -28,6 +28,8 @@ export type DeteriorationEstimate = {
   /* doctor view only */
   calibratedRisk?: number | null;
   threshold?: number;
+  /** Always "pending clinical sign-off": the alarm threshold is a research reference, not a validated cut-off. */
+  thresholdStatus?: string;
   topFactors?: RiskFactor[];
   hoursOfData?: number;
   observationCount?: number;
@@ -90,7 +92,7 @@ export type EvalFigures = { auroc: number | null; auroc_ci: [number, number]; au
   warned_in_24h_pct: number | null; median_lead_time_h: number | null; non_septic_false_alarm_pct: number | null;
   flags_per_patient_day: number | null; precision_of_flags_pct: number | null };
 export type DeteriorationModel = { enabled: boolean; state: "READY" | "LOADING" | "UNAVAILABLE" | "MISCONFIGURED";
-  modelVersion: string | null; threshold: number | null; checkedAt: string; estimates: number;
+  modelVersion: string | null; threshold: number | null; thresholdStatus?: string; checkedAt: string; estimates: number;
   evaluation: { test_set: string; prevalence: number; development_auroc: number | null; model: EvalFigures; news2_lite: EvalFigures | null } | null };
 /** Live worker status and the locked set B figures, as read by Spring from the worker. */
 export const fetchDeteriorationModel = () => api<DeteriorationModel>("doctor/me/deterioration/model");

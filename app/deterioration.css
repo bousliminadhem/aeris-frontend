@@ -94,3 +94,6 @@
 @media (prefers-reduced-motion:reduce){.dt-pulse,.bs-glow-high,.bs-breathe{animation:none}}
 @media (max-width:640px){.dt-factors li{grid-template-columns:1fr;gap:4px}.dt-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .glance-alert{border:2px solid #c0533f !important;background:#fff7f5 !important}
+/* Same caveat style as the cardiac module (.hr-signoff): amber text, never green. */
+.dt-signoff{display:block;margin:6px 0 0;font-size:13px;line-height:18px;color:#8a5a17}
+.dt-facts .dt-signoff{display:inline;margin:0;font-size:12px}

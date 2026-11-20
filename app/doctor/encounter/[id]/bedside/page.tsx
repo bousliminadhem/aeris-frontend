@@ -160,7 +160,7 @@ export default function BedsidePage() {
           </svg>
           <div><span className="page-eyebrow">Deterioration risk · live</span>
             <p style={{ margin: "6px 0" }}>{band ? <BandChip band={band} partial={est?.completeness === "PARTIAL"}/> : <span className="dt-muted">{est?.status === "ABSTAINED" ? "Not enough recent vitals" : est?.status === "FAILED" ? "Service unavailable" : "Not estimated"}</span>}</p>
-            <span className="dt-muted">NEWS2-lite {est?.news2Lite ?? "—"} · alarm at {(threshold * 100).toFixed(0)} %</span></div>
+            <span className="dt-muted">NEWS2-lite {est?.news2Lite ?? "—"} · alarm at {(threshold * 100).toFixed(0)} %, pending clinical sign-off</span></div>
         </div>
         <div className="care-panel"><h2 style={{ fontSize: 16, margin: "0 0 12px" }}>Vital signs now</h2>
           <div className="bs-tiles">{tiles.map(t => <div key={t.label}><span>{t.label}</span><strong>{t.v}</strong> <small style={{ color: t.t.bad ? "#a33a2a" : "#5d6b73", fontWeight: 600 }}>{t.t.text}</small></div>)}</div></div>

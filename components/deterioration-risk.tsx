@@ -91,7 +91,7 @@ export function RiskTimeline({ history, vitals, labs, threshold }: { history: Ri
   }
   series.forEach(s => s.points.sort((a, b) => a.t - b.t));
   return <div className="dt-timeline">
-    <svg viewBox={`0 0 ${W} ${Y1 + 42}`} role="img" aria-label={`Risk over time: ${pts.length} estimates, latest ${pct(last.r)}${crossing ? `, crossed the ${pct(threshold, 0)} alarm threshold at ${when(crossing.t)}` : ""}`}>
+    <svg viewBox={`0 0 ${W} ${Y1 + 42}`} role="img" aria-label={`Risk over time: ${pts.length} estimates, latest ${pct(last.r)}${crossing ? `, crossed the ${pct(threshold, 0)} alarm threshold at ${when(crossing.t)}` : ""} (alarm threshold pending clinical sign-off)`}>
       <rect x={X0} y={y(low)} width={X1 - X0} height={Y1 - y(low)} fill="#eef7f5"/>
       <rect x={X0} y={y(threshold)} width={X1 - X0} height={y(low) - y(threshold)} fill="#fdf6ea"/>
       <rect x={X0} y={Y0} width={X1 - X0} height={y(threshold) - Y0} fill="#fdf0ed"/>
@@ -193,7 +193,7 @@ export function DeteriorationPanel({ encounterId, patientId, vitals, readOnly, r
         <div className="dt-headline">
           <div className="dt-big"><span>{pct(est.calibratedRisk)}</span><BandChip band={est.riskBand} partial={est.completeness === "PARTIAL"}/></div>
           <dl className="dt-facts">
-            <div><dt>Alarm threshold</dt><dd>{pct(threshold)}</dd></div>
+            <div><dt>Alarm threshold</dt><dd>{pct(threshold)} <small className="dt-signoff">{est.thresholdStatus ?? "pending clinical sign-off"}</small></dd></div>
             <div><dt>NEWS2-lite</dt><dd>{est.news2Lite ?? "—"}{est.news2Lite != null ? (est.news2Lite >= 7 ? " · high" : est.news2Lite >= 5 ? " · medium" : " · low") : ""}</dd></div>
             <div><dt>Inputs</dt><dd>{est.completeness === "PARTIAL" ? "Vitals only" : "Vitals + labs"}</dd></div>
             <div><dt>Data up to</dt><dd>{clock(est.predictionTime)}</dd></div>
@@ -202,6 +202,7 @@ export function DeteriorationPanel({ encounterId, patientId, vitals, readOnly, r
         <div className="dt-scale" aria-hidden><div className="dt-scale-track"><span/><span/><span/></div>
           <i style={{ left: `${Math.min(97, ((est.calibratedRisk ?? 0) / 0.15) * 100)}%` }}/></div>
         <div className="dt-scale-labels"><span>Low &lt; 2 %</span><span>Elevated 2 % – {pct(threshold, 0)}</span><span>High ≥ {pct(threshold, 0)} (alarm)</span></div>
+        <p className="dt-signoff">The alarm threshold is a reference from the research report, {est.thresholdStatus ?? "pending clinical sign-off"}; it is not a validated cut-off.</p>
 
         <h3>Risk over the stay</h3>
         {history.filter(h => h.calibratedRisk != null).length >= 2
