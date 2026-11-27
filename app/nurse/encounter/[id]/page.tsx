@@ -8,6 +8,8 @@ import { PortalShell } from "@/components/portal-shell";
 import { CareSyncStatus } from "@/components/care-sync-status";
 import { RecordingCard, StethoscopeSelect, isPending } from "@/components/audio-analysis";
 import { HeartRiskNurseCard } from "@/components/heart-risk";
+import { Dialog } from "@/components/dialog";
+import { MeasurementForm, NurseDeteriorationCard } from "@/components/deterioration-risk";
 import {
   ageFrom, fetchNurseChart, nurseAddVital, nurseMediaUrl, nurseUploadAudio, relativeTime, STATUS_LABEL,
   vitalUnit, VITAL_TYPES, type AudioRow, type EncounterChart, type ImagingRow, humanize} from "@/lib/encounters-api";
@@ -26,6 +28,8 @@ export default function NurseEncounterPage() {
   const [vitalAt, setVitalAt] = useState("");
   const [vitalSource, setVitalSource] = useState("");
   const [audioForm, setAudioForm] = useState({ kind: "AUSCULTATION", bodyLocation: "", note: "", device: "" });
+  const [measureOpen, setMeasureOpen] = useState(false);
+  const [detKey, setDetKey] = useState(0);
 
   const load = useCallback(async () => {
     if (!valid) { setMode("error"); setError("Encounter address is not valid."); return; }
@@ -71,6 +75,7 @@ export default function NurseEncounterPage() {
             <button className="portal-primary" disabled={!vitalValue || !vitalAt || !!busy} onClick={() => run("vital", async () => { await nurseAddVital(chart.id, { type: vitalType, value: Number(vitalValue), observedAt: new Date(vitalAt).toISOString(), source: vitalSource.trim() || undefined }); setVitalValue(""); setVitalAt(""); setVitalSource(""); })}>{busy === "vital" ? "Recording…" : "Record observation"}</button>
           </div>
         </div>
+        <NurseDeteriorationCard encounterId={chart.id} patientId={chart.patient_id} refreshKey={detKey} onRecord={() => setMeasureOpen(true)} />
         <HeartRiskNurseCard encounterId={chart.id} />
         <div className="care-panel"><span className="page-eyebrow">Lung sounds & voice · {chart.audio.length}</span><h2>Recordings</h2>
           <div className="enc-media-list">{chart.audio.map((a: AudioRow) => <RecordingCard key={a.id} kind={a.kind} device={a.device} view="nurse" src={nurseMediaUrl("audio", a.id)} analysis={a.analysis} duration={a.duration_seconds}
@@ -110,5 +115,6 @@ export default function NurseEncounterPage() {
         </div>
       </aside>
     </div>
+    {measureOpen && <Dialog label="Record measurements" className="intake-modal dt-modal" onClose={() => setMeasureOpen(false)}><MeasurementForm role="nurse" encounterId={chart.id} onCancel={() => setMeasureOpen(false)} onSaved={() => { setMeasureOpen(false); setDetKey(k => k + 1); load(); }} /></Dialog>}
   </PortalShell>;
 }

@@ -16,9 +16,9 @@ const live = [
 export default function AiWorkspace() {
   return <PortalShell portal="doctor">
     <StageHero eyebrow="AI workspace · research prototypes" title="AI models"
-      lede="Four signals, one accountable decision. Lung sounds and cardiac risk run today; imaging and notes are still being evaluated. Every output carries its version and waits for your review."
-      legend={[{ label: "Lung sounds · connected", on: true }, { label: "Cardiac risk · connected", on: true }, { label: "Imaging · connected", on: true }, { label: "Notes · in evaluation", on: false }]}>
-      <div className="pulse-actions"><Link className="pulse-primary" href="/doctor/ai/audio">Lung-sound model</Link><Link className="pulse-ghost" href="/doctor/ai/vitals">Cardiac risk model</Link><Link className="pulse-ghost" href="/doctor/ai/fusion"><Layers size={16}/> Fusion view</Link></div>
+      lede="Five signals, one accountable decision. Imaging, lung sounds, cardiac risk and deterioration early warning run today; notes are still being evaluated. Every output carries its version and waits for your review."
+      legend={[{ label: "Lung sounds · connected", on: true }, { label: "Cardiac risk · connected", on: true }, { label: "Deterioration · connected", on: true }, { label: "Imaging · connected", on: true }, { label: "Notes · in evaluation", on: false }]}>
+      <div className="pulse-actions"><Link className="pulse-primary" href="/doctor/ai/audio">Lung-sound model</Link><Link className="pulse-ghost" href="/doctor/ai/vitals">Cardiac risk model</Link><Link className="pulse-ghost" href="/doctor/ai/deterioration">Deterioration model</Link><Link className="pulse-ghost" href="/doctor/ai/fusion"><Layers size={16}/> Fusion view</Link></div>
     </StageHero>
 
     <section className="ai-hub-section">
@@ -28,12 +28,12 @@ export default function AiWorkspace() {
     </section>
 
     <section className="ai-hub-section">
-      <div className="ai-hub-head"><span className="ai-hub-badge"><CircleDashed size={12}/> Three connected, one in evaluation</span><h2>Clinical models</h2><p>Each workspace shows the source evidence, the result and its explanation, and your decision. No result is shown until a model is connected.</p></div>
+      <div className="ai-hub-head"><span className="ai-hub-badge"><CircleDashed size={12}/> Four connected, one in evaluation</span><h2>Clinical models</h2><p>Each workspace shows the source evidence, the result and its explanation, and your decision. No result is shown until a model is connected.</p></div>
       <div className="ai-workstream-grid">{Object.entries(workstreams).map(([key, m]) => {
         const Icon = m.icon;
         return <Link className="ai-workstream-card" href={`/doctor/ai/${key}`} key={key}>
           <div><span className="page-eyebrow">Model {m.number}</span><Icon size={24} strokeWidth={1.4} style={{ color: m.accent, display: "block", margin: "16px 0 2px" }}/><h2>{m.title}</h2><p><b>{m.subtitle}.</b> {m.output}.</p></div>
-          <span className="ai-card-foot">{key === "audio" || key === "vitals" || key === "imaging" ? "Connected · research prototype · open →" : "Not connected yet · open workspace →"}</span></Link>;
+          <span className="ai-card-foot">{key === "language" ? "Not connected yet · open workspace →" : "Connected · research prototype · open →"}</span></Link>;
       })}</div>
     </section>
 

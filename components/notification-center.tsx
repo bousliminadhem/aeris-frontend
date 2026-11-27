@@ -5,8 +5,8 @@ import { Check, CheckCheck, Bell } from "lucide-react";
 import { CareSyncStatus } from "@/components/care-sync-status";
 import { relativeTime, useNotifications } from "@/lib/encounters-api";
 
-/** Backend-owned notification panel — rendered inside the doctor and patient dashboards. */
-export function NotificationCenter({ role }: { role: "patient" | "doctor" }) {
+/** Backend-owned notification panel — rendered inside the doctor, nurse and patient dashboards. */
+export function NotificationCenter({ role }: { role: "patient" | "doctor" | "nurse" }) {
   const { items, unreadCount, mode, markRead, markAll } = useNotifications(role);
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? items : items.slice(0, 4);

@@ -1,0 +1,99 @@
+/* Deterioration early-warning module: risk card, measurement form, nurse card, bedside view. */
+.dt-panel{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:22px}
+.dt-main{flex:999 1 560px;min-width:0}
+.dt-side{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.dt-main h2{font-family:var(--display);font-weight:400;font-size:25px;margin:4px 0 16px}
+.dt-main h3,.dt-side h3{font-size:16px;margin:22px 0 10px}
+.dt-side h3{margin-top:0}
+.dt-muted{color:#5d6b73;font-size:14px;margin:4px 0 12px}
+.dt-note{color:#5d6b73;font-size:12.5px;margin:10px 0 0}
+.dt-error{color:#a33a2a;font-weight:600;font-size:14px}
+.dt-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.dt-actions input{min-height:44px;padding:0 12px;border:1px solid #c9d6d3;border-radius:10px;font:inherit;flex:1 1 200px}
+.dt-link{background:none;border:0;color:var(--teal-deep);font:inherit;font-weight:600;min-height:44px;padding:0 10px;cursor:pointer}
+.dt-headline{display:flex;flex-wrap:wrap;gap:28px;align-items:center;margin-bottom:16px}
+.dt-big{display:flex;align-items:baseline;gap:12px}
+.dt-big>span:first-child{font-family:var(--display);font-size:60px;line-height:1}
+.dt-facts{display:grid;grid-template-columns:repeat(4,minmax(0,auto));gap:4px 26px;margin:0;font-size:14px}
+.dt-facts div{display:flex;flex-direction:column}
+.dt-facts dt{color:#5d6b73}.dt-facts dd{margin:0;font-weight:600}
+.dt-chips{display:inline-flex;gap:6px;flex-wrap:wrap}
+.dt-band{padding:5px 11px;border-radius:999px;font-weight:700;font-size:13px;letter-spacing:.3px}
+.dt-band-high{background:#fbeae6;color:#a33a2a}.dt-band-elevated{background:#fdf1e2;color:#7a4708}
+.dt-band-low{background:#e8f6f3;color:#146f6a}.dt-band-partial{background:#eef1f0;color:#3f4c53}
+.dt-t-high{color:#a33a2a;font-weight:600}.dt-t-elevated{color:#8a5208;font-weight:600}.dt-t-low{color:#146f6a;font-weight:600}
+.dt-scale{position:relative;margin:4px 0 6px}
+.dt-scale-track{display:grid;grid-template-columns:2fr 3fr 10fr;gap:3px;height:10px}
+.dt-scale-track span:nth-child(1){background:#cfe9e4;border-radius:6px 0 0 6px}
+.dt-scale-track span:nth-child(2){background:#f6dcb6}
+.dt-scale-track span:nth-child(3){background:#f1c3b9;border-radius:0 6px 6px 0}
+.dt-scale i{position:absolute;top:-5px;width:4px;height:20px;background:#101d24;border-radius:2px}
+.dt-scale-labels{display:grid;grid-template-columns:2fr 3fr 10fr;gap:3px;font-size:12px;color:#5d6b73}
+.dt-timeline svg{width:100%;height:auto;display:block}
+.dt-axis{font-size:11px;fill:#5d6b73}.dt-alarm-text{fill:#a33a2a}.dt-lab-text{fill:#146f6a}
+.dt-spark-label{font-size:12px;fill:#3f4c53}
+.dt-timeline-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px;font-size:13px;color:#5d6b73}
+.dt-key-alarm{width:10px;height:10px;border-radius:50%;border:2px solid #a33a2a;background:#fff}
+.dt-key-lab{width:2px;height:12px;background:#146f6a}.dt-spark-last{font-size:12px;fill:#101d24;font-weight:600}
+.dt-pulse{animation:dt-pulse 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes dt-pulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.8)}}
+.dt-factors{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.dt-factors li{display:grid;grid-template-columns:minmax(0,1fr) 150px 96px;gap:12px;align-items:center;font-size:14.5px}
+.dt-bar{position:relative;height:10px;border-radius:5px;background:#e9eeed}
+.dt-bar b{position:absolute;top:0;height:10px}
+.dt-bar b.up{left:50%;background:#c0533f;border-radius:0 5px 5px 0}
+.dt-bar b.down{right:50%;background:#146f6a;border-radius:5px 0 0 5px}
+.dt-up{color:#a33a2a;font-size:13px}.dt-down{color:#146f6a;font-size:13px}
+.dt-callout{background:#fdf6ea;border:1px solid #f1dfbf;border-radius:14px;padding:14px 16px;margin-top:20px}
+.dt-callout strong{color:#7a4708}.dt-callout p{margin:6px 0 10px;color:#5b4a2c;font-size:14px}
+.dt-reviewed{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;font-weight:600;font-size:14px}
+.dt-reviewed.ok{background:#e8f6f3;color:#146f6a}.dt-reviewed.no{background:#eef1f0;color:#3f4c53}
+.dt-sex{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;padding:12px 14px;border-radius:12px;background:#f5f8f7;font-size:14px}
+.dt-box{border:1px solid var(--line);border-radius:18px;padding:18px 20px;background:#fff}
+.dt-history{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.dt-history li{display:flex;justify-content:space-between;gap:10px}
+.dt-group{display:block;margin:12px 0 6px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:1px;text-transform:uppercase;color:var(--teal-deep)}
+.dt-inputs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;font-size:13px}
+.dt-inputs .dt-missing{color:#8a5208}
+.dt-record{margin-top:14px;width:100%;justify-content:center}
+.dt-nurse{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-top:18px}
+.dt-nurse-band{display:flex;gap:10px;align-items:center;margin:6px 0}
+/* form */
+.dt-form{display:flex;flex-direction:column;gap:16px}
+.dt-form h2{font-family:var(--display);font-weight:400;font-size:28px;margin:2px 0 0}
+.dt-fieldset{border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:0;background:#fff}
+.dt-fieldset legend{font-weight:700;font-size:17px;padding:0 6px}
+.dt-time{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;margin-bottom:12px;max-width:240px}
+.dt-time input,.dt-field input{min-height:44px;padding:0 12px;border:1px solid #c9d6d3;border-radius:10px;font:inherit}
+.dt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px 16px}
+.dt-field{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+.dt-field em{font-style:normal;font-weight:400;color:#5d6b73}.dt-field b{color:#a33a2a}
+.dt-field small{font-weight:400;font-size:12px;color:#5d6b73}
+.dt-invalid input{border:2px solid #b4402f}.dt-invalid small{color:#a33a2a;font-weight:600}
+.dt-hint{display:flex;gap:6px;align-items:center;margin:12px 0 0;font-size:13px;color:#0d4f4b;background:#e8f6f3;border-radius:10px;padding:8px 12px}
+.dt-form-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}
+.dt-form-actions .dt-muted{margin:0 auto 0 0}
+.dt-modal{max-width:980px;width:min(980px,96vw);max-height:92vh;overflow:auto}
+/* bedside */
+.bs-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:stretch}
+.bs-room{flex:999 1 560px;min-width:0;background:#0e1a20;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.bs-room svg{width:100%;height:auto;display:block}
+.bs-room-head{display:flex;justify-content:space-between;gap:10px;color:#c8d8dc;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.bs-room p{margin:0;color:#9db3b9;font-size:13px}
+.bs-side{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.bs-gauge{display:flex;gap:16px;align-items:center}
+.bs-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bs-tiles div{padding:10px 12px;border-radius:12px;background:#f5f8f7}
+.bs-tiles span{display:block;font-size:12px;color:#5d6b73}.bs-tiles strong{font-size:19px;font-weight:600}
+.bs-events{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px;max-height:260px;overflow:auto}
+.bs-events li{display:flex;gap:10px}.bs-events time{font-family:"IBM Plex Mono",monospace;color:#5d6b73;flex:none;width:96px}
+.bs-glow-high{animation:bs-glow 1.4s ease-in-out infinite alternate}
+@keyframes bs-glow{0%{opacity:.55}100%{opacity:1}}
+.bs-breathe{animation:bs-breathe 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes bs-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.06)}}
+@media (prefers-reduced-motion:reduce){.dt-pulse,.bs-glow-high,.bs-breathe{animation:none}}
+@media (max-width:640px){.dt-factors li{grid-template-columns:1fr;gap:4px}.dt-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.glance-alert{border:2px solid #c0533f !important;background:#fff7f5 !important}
+/* Same caveat style as the cardiac module (.hr-signoff): amber text, never green. */
+.dt-signoff{display:block;margin:6px 0 0;font-size:13px;line-height:18px;color:#8a5a17}
+.dt-facts .dt-signoff{display:inline;margin:0;font-size:12px}

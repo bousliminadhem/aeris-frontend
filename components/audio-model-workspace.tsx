@@ -39,7 +39,7 @@ export function AudioModelWorkspace() {
   const StateIcon = state?.icon ?? CircleDashed;
 
   return <>
-    <div className="model-back"><Link href="/doctor/ai"><ArrowLeft size={15}/> AI models</Link><span>Model 3 of 4</span></div>
+    <div className="model-back"><Link href="/doctor/ai"><ArrowLeft size={15}/> AI models</Link><span>Model 3 of 5</span></div>
     <div className="model-heading" style={{ "--signal-color": "#c6accc" } as React.CSSProperties}>
       <div><span className="page-eyebrow">Audio model · research prototype · connected</span><h1>Lung sounds</h1>
         <p>Listens to a lung-sound recording and reports whether it heard wheezes or crackles, and where. Acoustic observation for clinician review: not a diagnosis.</p></div>

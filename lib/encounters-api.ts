@@ -463,7 +463,7 @@ export function useDoctorRefillInbox() {
 }
 
 export type NotificationItem = { id: number; kind: string; title: string; body: string | null; unread: number; created_at: string };
-export function useNotifications(role: "patient" | "doctor") {
+export function useNotifications(role: "patient" | "doctor" | "nurse") {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [mode, setMode] = useState<"loading" | "live" | "error">("loading");
