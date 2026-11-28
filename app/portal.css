@@ -458,6 +458,10 @@
 
 /* ---------- Cardiac risk (heart-risk worker): form + result, same quiet language as the recording card ---------- */
 .hr.content-panel{margin-top:24px;display:flex;flex-direction:column;gap:24px}
+.audio-sim{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:12px 14px;border:1px dashed rgba(16,29,36,.2);border-radius:10px;background:#f8faf9}
+.audio-sim>strong{font-size:12px;color:#687873}
+.audio-sim>div{display:flex;flex-wrap:wrap;gap:8px}
+.audio-sim small{color:#9a4c35}
 .hr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
 .hr-head h2{margin:4px 0 4px}
 .content-panel .hr-head p,.hr-head p{margin:0;max-width:640px;font-size:14px;line-height:22px;color:#5b6d67}

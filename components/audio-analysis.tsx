@@ -36,6 +36,7 @@ export type AudioAnalysis = {
   quality?: { sample_rate_hz?: number; duration_s?: number; peak_abs_amplitude?: number; clipped_sample_fraction?: number; near_zero_sample_fraction?: number } | null;
   latencyMs?: number | null;
   inputSha256?: string | null;
+  simulated?: boolean; simulationPreset?: "WHEEZES" | "CRACKLES" | "CLEAR"; simulationNotice?: string;
 };
 
 export const STETHOSCOPES: { value: string; label: string }[] = [
@@ -118,15 +119,16 @@ function Meter({ score, threshold, tone }: { score?: number | null; threshold?: 
 }
 
 /** Result under one lung-sound recording. `view="nurse"` shows the status and summary line only. */
-export function AudioAnalysisCard({ kind, analysis, view, onRetry, busy }: {
-  kind: string; analysis?: AudioAnalysis | null; view: "doctor" | "nurse"; onRetry?: () => void; busy?: boolean;
+export function AudioAnalysisCard({ kind, analysis, view, onRetry, onSimulate, busy, simulationBusy, simulationError }: {
+  kind: string; analysis?: AudioAnalysis | null; view: "doctor" | "nurse"; onRetry?: () => void; onSimulate?: (preset: "WHEEZES" | "CRACKLES" | "CLEAR") => void; busy?: boolean; simulationBusy?: boolean; simulationError?: string;
 }) {
   if (kind === "VOICE") return <p className="aa-note"><Info size={16}/>Voice recordings are not sent to the lung-sound model</p>;
-  const footer = <div className="aa-foot"><ShieldCheck size={14}/><span>Acoustic observation for clinician review, not a diagnosis. Research prototype: a clinician must review.</span>{analysis?.modelVersion && <code>{analysis.modelVersion}</code>}</div>;
+  const footer = <div className="aa-foot"><ShieldCheck size={14}/><span>{analysis?.simulated ? "SIMULATED DEMO ONLY · no audio model ran; not a real finding." : "Acoustic observation for clinician review, not a diagnosis. Research prototype: a clinician must review."}</span>{analysis?.modelVersion && <code>{analysis.modelVersion}</code>}</div>;
   const retry = (label: string) => view === "doctor" && onRetry
     ? <button type="button" className="aa-retry" onClick={onRetry} disabled={busy}><RotateCcw size={14}/>{busy ? "Queuing…" : label}</button> : null;
 
-  if (!analysis) return <div className="aa-note-row"><p className="aa-note"><CircleDashed size={16}/>Not analysed. This recording was attached before the lung-sound model was connected</p>{retry("Analyse now")}</div>;
+  const demoControls = view === "doctor" && onSimulate ? <div className="audio-sim"><strong>Synthetic demo examples · not real findings</strong><div>{(["WHEEZES", "CRACKLES", "CLEAR"] as const).map(p => <button type="button" className="portal-secondary" key={p} disabled={simulationBusy || !!busy} onClick={() => onSimulate(p)}>{simulationBusy ? "Loading…" : p === "WHEEZES" ? "Example: wheezes" : p === "CRACKLES" ? "Example: crackles" : "Example: neither"}</button>)}</div>{simulationError && <small role="alert">{simulationError}</small>}</div> : null;
+  if (!analysis) return <>{demoControls}<div className="aa-note-row"><p className="aa-note"><CircleDashed size={16}/>Not analysed. This recording was attached before the lung-sound model was connected</p>{retry("Analyse now")}</div></>;
 
   if (isPending(analysis)) return <AiLoader compact kind="spectrum" model="Lung-sound model" since={analysis.requestedAt}
     title={analysis.status === "QUEUED" ? "Waiting for the audio service" : "Analysing lung sounds"}
@@ -158,6 +160,8 @@ export function AudioAnalysisCard({ kind, analysis, view, onRetry, busy }: {
   const summary = analysis.summary ?? {};
   const findings = [wheezeFinding(summary), crackleFinding(summary, analysis.device)];
   return <div className="aa-result">
+    {analysis.simulated && <p className="aa-unvalidated"><AlertTriangle size={14}/>SIMULATED DEMO ONLY · no lung-sound model ran; these are fabricated example findings.</p>}
+    {demoControls}
     <div className="aa-findings">{findings.map(f => <div key={f.key} className={`aa-finding aa-${f.tone}`}>
       <span className="aa-finding-label">{f.key === "wheezes" ? "Wheezes" : "Crackles"}</span>
       <strong>{f.label}</strong>{f.detail && <p>{f.detail}</p>}
@@ -252,9 +256,9 @@ export function LungSoundPlayer({ src, label, analysis, duration: knownDuration 
 }
 
 /** One recording: what and where, its status, the player, then the analysis. Shared by doctor and nurse. */
-export function RecordingCard({ kind, title, meta, notes, src, analysis, view, onRetry, busy, duration, device: stored }: {
+export function RecordingCard({ kind, title, meta, notes, src, analysis, view, onRetry, onSimulate, busy, simulationBusy, simulationError, duration, device: stored }: {
   kind: string; device?: string | null; title: string; meta: string; notes?: ReactNode; src: string; analysis?: AudioAnalysis | null;
-  view: "doctor" | "nurse"; onRetry?: () => void; busy?: boolean; duration?: number | null;
+  view: "doctor" | "nurse"; onRetry?: () => void; onSimulate?: (preset: "WHEEZES" | "CRACKLES" | "CLEAR") => void; busy?: boolean; simulationBusy?: boolean; simulationError?: string; duration?: number | null;
 }) {
   const device = kind === "VOICE" ? null : stored ?? analysis?.device;
   return <article className="enc-media rec">
@@ -264,6 +268,6 @@ export function RecordingCard({ kind, title, meta, notes, src, analysis, view, o
       <StatusLine kind={kind} analysis={analysis} view={view}/>
     </header>
     <LungSoundPlayer src={src} label={`${kind === "VOICE" ? "voice" : "lung-sound"} recording`} analysis={analysis} duration={duration}/>
-    <AudioAnalysisCard kind={kind} analysis={analysis} view={view} onRetry={onRetry} busy={busy}/>
+    <AudioAnalysisCard kind={kind} analysis={analysis} view={view} onRetry={onRetry} onSimulate={onSimulate} busy={busy} simulationBusy={simulationBusy} simulationError={simulationError}/>
   </article>;
 }

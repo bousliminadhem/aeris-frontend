@@ -109,7 +109,7 @@ function Viewer({ img, src, analysis, focus, setFocus }: {
 
 // --------------------------------------------------------------------------------- reading panel
 
-function FindingRow({ f, active, canFocus, onFocus }: { f: ImagingFinding; active: boolean; canFocus: boolean; onFocus: () => void }) {
+function FindingRow({ f, active, canFocus, onFocus, simulated = false }: { f: ImagingFinding; active: boolean; canFocus: boolean; onFocus: () => void; simulated?: boolean }) {
   const flagged = f.label === "positive";
   const r = ratio(f);
   const Tag = canFocus ? "button" : "div";
@@ -118,26 +118,28 @@ function FindingRow({ f, active, canFocus, onFocus }: { f: ImagingFinding; activ
     title={canFocus ? `Show where the model looked for ${f.name}` : undefined}>
     <div className="ia-row-top">
       <span className="ia-name">{f.name}</span>
-      <span className="ia-prob">{pct(f.probability)}</span>
+      <span className="ia-prob">{simulated ? "Example " : ""}{pct(f.probability)}</span>
     </div>
-    <div className="ia-track" role="img" aria-label={`${f.name}: calibrated probability ${pct(f.probability)}${f.threshold != null ? `, validated threshold ${pct(f.threshold)}` : ""}`}>
+    <div className="ia-track" role="img" aria-label={`${f.name}: ${simulated ? "synthetic example score" : "calibrated probability"} ${pct(f.probability)}${!simulated && f.threshold != null ? `, validated threshold ${pct(f.threshold)}` : ""}`}>
       <i style={{ width: `${logPos(f.probability)}%` }}/>
-      {f.threshold != null && <b style={{ left: `${logPos(f.threshold)}%` }}/>}
+      {!simulated && f.threshold != null && <b style={{ left: `${logPos(f.threshold)}%` }}/>
+      }
     </div>
     <div className="ia-row-foot">
-      <span className={`ia-chip${flagged ? " is-flagged" : ""}`}>{flagged ? "Flagged for review" : "Not flagged"}</span>
-      {f.threshold != null && <span className="ia-thr">{flagged ? `×${r >= 10 ? r.toFixed(0) : r.toFixed(1)} threshold` : `threshold ${pct(f.threshold)}`}</span>}
-      {TEST[f.name] && <span className="ia-thr" title="Share of images carrying this label on the NIH official test set">base rate {pct(TEST[f.name].prev)} · {(f.probability / TEST[f.name].prev).toFixed(1)}× base</span>}
+      <span className={`ia-chip${flagged ? " is-flagged" : ""}`}>{simulated ? `Example: ${flagged ? "positive flag" : "no flag"}` : flagged ? "Flagged for review" : "Not flagged"}</span>
+      {!simulated && f.threshold != null && <span className="ia-thr">{flagged ? `×${r >= 10 ? r.toFixed(0) : r.toFixed(1)} threshold` : `threshold ${pct(f.threshold)}`}</span>}
+      {!simulated && TEST[f.name] && <span className="ia-thr" title="Share of images carrying this label on the NIH official test set">base rate {pct(TEST[f.name].prev)} · {(f.probability / TEST[f.name].prev).toFixed(1)}× base</span>}
       {canFocus && <span className="ia-see">{active ? "Showing focus" : "See focus"}<ChevronRight size={12}/></span>}
     </div>
   </Tag>;
 }
 
-function ReadingPanel({ analysis, focus, setFocus, view, onRetry, busy, skipped }: {
+function ReadingPanel({ analysis, focus, setFocus, view, onRetry, busy, skipped, onSimulate }: {
   analysis?: ImagingAnalysis | null; focus: Focus; setFocus: (f: Focus) => void; view: "doctor" | "nurse";
   onRetry?: () => void; busy?: boolean; skipped?: string | null;
+  onSimulate?: (preset: "PNEUMONIA" | "PNEUMOTHORAX" | "CLEAR") => Promise<void>;
 }) {
-  const footer = <div className="ia-foot"><ShieldCheck size={14}/><span>Flags a frontal chest radiograph for clinician review; not a diagnosis. Research prototype.</span>{analysis?.modelVersion && <code>{analysis.modelVersion}</code>}</div>;
+  const footer = <div className="ia-foot"><ShieldCheck size={14}/><span>{analysis?.simulated ? "Synthetic demo findings only; not derived from or an interpretation of this image." : "Flags a frontal chest radiograph for clinician review; not a diagnosis. Research prototype."}</span>{analysis?.modelVersion && <code>{analysis.modelVersion}</code>}</div>;
   const retry = (label: string) => view === "doctor" && onRetry
     ? <button type="button" className="aa-retry" onClick={onRetry} disabled={busy}><RotateCcw size={14}/>{busy ? "Queuing…" : label}</button> : null;
 
@@ -145,7 +147,7 @@ function ReadingPanel({ analysis, focus, setFocus, view, onRetry, busy, skipped 
     <p>{skipped === "LATERAL_VIEW" ? "Lateral views are outside the chest X-ray model's intended use. Read the original." : "This model version reads PNG or JPEG. Attach an export of the frontal view to analyse it."}</p></div></div></div>;
 
   if (!analysis) return <div className="ia-read"><div className="ia-quiet"><CircleDashed size={18}/><div><strong>Not analysed</strong>
-    <p>This study was attached before the chest X-ray model was connected.</p></div></div>{retry("Analyse now")}</div>;
+    <p>This study was attached before the chest X-ray model was connected.</p></div></div>{retry("Analyse now")}{view === "doctor" && onSimulate && <SimulationControls onSimulate={onSimulate}/>}</div>;
 
   if (isImagingPending(analysis)) return <div className="ia-read"><AiLoader compact kind="lungs" model="Chest X-ray model" since={analysis.requestedAt}
     title={analysis.status === "QUEUED" ? "Waiting for the imaging service" : "Reading the radiograph"}
@@ -157,7 +159,7 @@ function ReadingPanel({ analysis, focus, setFocus, view, onRetry, busy, skipped 
     return <div className="ia-read"><div className="aa-alert" role="status"><AlertTriangle size={16}/>
       <div><strong>{unavailable ? "Imaging analysis is currently unavailable." : `Analysis failed${view === "doctor" && analysis.errorMessage ? `: ${analysis.errorMessage}` : "."}`}</strong>
         <p>{view === "nurse" ? "The treating doctor can retry the analysis." : "The study is saved; read the original. A retry queues a new job and this one stays in the history."}</p></div>
-      {retry("Retry analysis")}</div></div>;
+      {retry("Retry analysis")}{view === "doctor" && onSimulate && <SimulationControls onSimulate={onSimulate}/>}</div></div>;
   }
 
   if (view === "nurse") return <div className="ia-read"><p className={`aa-summary${analysis.status === "ABSTAINED" ? " is-warn" : ""}`}>{analysis.summaryText}</p>{footer}</div>;
@@ -172,22 +174,23 @@ function ReadingPanel({ analysis, focus, setFocus, view, onRetry, busy, skipped 
   }
 
   const findings = TARGETS.map(t => (analysis.findings ?? []).find(f => f.name === t)).filter((f): f is ImagingFinding => !!f)
-    .sort((a, b) => ratio(b) - ratio(a));
+    .sort((a, b) => analysis.simulated ? b.probability - a.probability : ratio(b) - ratio(a));
   const flagged = findings.filter(f => f.label === "positive");
   const focusable = new Set((analysis.overlays ?? []).filter(o => o.available).map(o => o.finding));
   const warnings = flags.filter(q => q.severity === "warning");
   return <div className="ia-read">
+    {analysis.simulated && <div className="ia-warn" role="note"><strong>SIMULATED DEMO DATA</strong> · These findings are synthetic examples, not an interpretation of this image.</div>}
     <div className={`ia-verdict${flagged.length ? " is-flagged" : ""}`}>
-      <span className="ia-eyebrow">Model read · research prototype</span>
+      <span className="ia-eyebrow">{analysis.simulated ? "Synthetic demo example" : "Model read · research prototype"}</span>
       <h4>{flagged.length ? <>Strongest signal: {flagged[0].name}</> : "No target finding flagged"}</h4>
-      <p>{flagged.length
+      <p>{analysis.simulated ? "Illustrative fixture scores only. They were not generated from this image and do not describe this patient." : flagged.length
         ? `${flagged.length} of 5 findings flagged for review, strongest first. The model is tuned not to miss, so most flags are false alarms: check them on the image.`
         : "Not an assurance of normality. The five findings below stayed under their alert thresholds."}</p>
     </div>
-    <div className="ia-rows">{findings.map(f => <FindingRow key={f.name} f={f} active={focus.on && focus.finding === f.name}
+    <div className="ia-rows">{findings.map(f => <FindingRow key={f.name} f={f} simulated={Boolean(analysis.simulated)} active={focus.on && focus.finding === f.name}
       canFocus={focusable.has(f.name)} onFocus={() => setFocus({ ...focus, on: true, finding: f.name })}/>)}</div>
-    <div className="ia-scale" aria-hidden><span>0.1%</span><span>1%</span><span>10%</span><span>100%</span><em>bar: model probability · <b/> alert threshold · click a flagged finding to see where the model looked</em></div>
-    <Explainer findings={findings}/>
+    <div className="ia-scale" aria-hidden><span>0.1%</span><span>1%</span><span>10%</span><span>100%</span><em>{analysis.simulated ? "synthetic example score · not calibrated" : <>bar: model probability · <b/> alert threshold · click a flagged finding to see where the model looked</>}</em></div>
+    {!analysis.simulated && <Explainer findings={findings}/>}
     {warnings.length > 0 && <ul className="ia-warn">{warnings.map(q => <li key={q.code}><AlertTriangle size={13}/>{QA_TEXT[q.code] ?? q.message}</li>)}</ul>}
     <details className="ia-prov"><summary><ChevronRight size={14}/>Provenance and quality</summary>
       <dl>
@@ -229,8 +232,9 @@ function Explainer({ findings }: { findings: ImagingFinding[] }) {
 }
 
 /** One chest study: header, the reading-room viewer and the reading panel, side by side when there is room. */
-export function ImagingStudyCard({ img, src, view, onRetry, busy }: {
-  img: ImagingRow; src: string; view: "doctor" | "nurse"; onRetry?: () => void; busy?: boolean;
+export function ImagingStudyCard({ img, src, view, onRetry, onSimulate, busy }: {
+  img: ImagingRow; src: string; view: "doctor" | "nurse"; onRetry?: () => void;
+  onSimulate?: (preset: "PNEUMONIA" | "PNEUMOTHORAX" | "CLEAR") => Promise<void>; busy?: boolean;
 }) {
   const [focus, setFocus] = useState<Focus>({ on: false, finding: null, opacity: 60 });
   const analysis = img.analysis;
@@ -242,7 +246,7 @@ export function ImagingStudyCard({ img, src, view, onRetry, busy }: {
     </header>
     <div className="ia-body">
       <Viewer img={img} src={src} analysis={view === "doctor" ? analysis : null} focus={focus} setFocus={setFocus}/>
-      <ReadingPanel analysis={analysis} focus={focus} setFocus={setFocus} view={view} onRetry={onRetry} busy={busy} skipped={img.analysisSkipped}/>
+      <ReadingPanel analysis={analysis} focus={focus} setFocus={setFocus} view={view} onRetry={onRetry} busy={busy} skipped={img.analysisSkipped} onSimulate={onSimulate}/>
     </div>
   </article>;
 }
@@ -251,6 +255,21 @@ export function ImagingStudyCard({ img, src, view, onRetry, busy }: {
 export function ImagingAnalysisCard(props: { analysis?: ImagingAnalysis | null; skipped?: string | null; view: "doctor" | "nurse"; onRetry?: () => void; busy?: boolean }) {
   const [focus, setFocus] = useState<Focus>({ on: false, finding: null, opacity: 60 });
   return <ReadingPanel {...props} focus={focus} setFocus={setFocus}/>;
+}
+
+function SimulationControls({ onSimulate }: { onSimulate: (preset: "PNEUMONIA" | "PNEUMOTHORAX" | "CLEAR") => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = async (preset: "PNEUMONIA" | "PNEUMOTHORAX" | "CLEAR") => {
+    setBusy(true); setError("");
+    try { await onSimulate(preset); } catch (e) { setError(e instanceof Error ? e.message : "Simulation failed"); }
+    finally { setBusy(false); }
+  };
+  return <div className="ia-sim-demo"><strong>Demo only · findings are not read from this image</strong>
+    <div>{(["PNEUMONIA", "PNEUMOTHORAX", "CLEAR"] as const).map(p => <button key={p} type="button" className="portal-secondary" disabled={busy}
+      onClick={() => void run(p)}>{busy ? "Saving…" : `Load ${p === "CLEAR" ? "no flags" : p.toLowerCase()} example`}</button>)}</div>
+    {error && <small role="alert">{error}</small>}
+  </div>;
 }
 
 // ------------------------------------------------------------------------------ imaging workspace
@@ -276,10 +295,11 @@ function studyBadge(img: ImagingRow): { tone: string; text: string } {
  * The whole Imaging tab: 1) upload (view, file, analyse), 2) the list of studies, 3) the selected
  * study in the reading room. One study is shown at a time so the page reads top to bottom.
  */
-export function ImagingWorkspace({ rows, srcFor, onUpload, uploading, onRetry, busyKey }: {
+export function ImagingWorkspace({ rows, srcFor, onUpload, uploading, onRetry, busyKey, onSimulate }: {
   rows: ImagingRow[]; srcFor: (id: number) => string;
   onUpload: (file: File, viewPosition: string, note: string) => Promise<void>; uploading: boolean;
   onRetry: (id: number) => void; busyKey: string;
+  onSimulate: (id: number, preset: "PNEUMONIA" | "PNEUMOTHORAX" | "CLEAR") => Promise<void>;
 }) {
   const [view, setView] = useState<string>("PA");
   const [file, setFile] = useState<File | null>(null);
@@ -343,7 +363,7 @@ export function ImagingWorkspace({ rows, srcFor, onUpload, uploading, onRetry, b
             <em className={`ix-badge ix-badge-${b.tone}`}>{b.text}</em></span>
         </button>;
       })}</div>
-      {selected && <ImagingStudyCard key={selected.id} img={selected} view="doctor" src={srcFor(selected.id)} busy={busyKey === `irerun-${selected.id}`} onRetry={() => onRetry(selected.id)}/>}
+      {selected && <ImagingStudyCard key={selected.id} img={selected} view="doctor" src={srcFor(selected.id)} busy={busyKey === `irerun-${selected.id}`} onRetry={() => onRetry(selected.id)} onSimulate={preset => onSimulate(selected.id, preset)}/>}
     </section>}
   </div>;
 }

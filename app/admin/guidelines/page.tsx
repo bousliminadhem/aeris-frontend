@@ -30,6 +30,7 @@ export default function GuidelineCorpusPage() {
 
   const [form, setForm] = useState({ title: "", publisher: "", year: "", edition: "", url: "", licence: "", status: "DRAFT" as "DRAFT" | "APPROVED" });
   const [selected, setSelected] = useState<number | null>(null);
+  const [loadingChunksId, setLoadingChunksId] = useState<number | null>(null);
   const [importText, setImportText] = useState("");
   const [chunks, setChunks] = useState<GuidelineChunk[]>([]);
 
@@ -46,9 +47,31 @@ export default function GuidelineCorpusPage() {
   useEffect(() => { load(); }, [load]);
 
   const loadChunks = useCallback(async (id: number) => {
-    try { setChunks(await fetchGuidelineChunks(id)); }
-    catch { setChunks([]); }
+    try {
+      setChunks(await fetchGuidelineChunks(id));
+    } catch (e) {
+      setChunks([]);
+      setError(e instanceof Error ? e.message : "Failed to load chunks");
+    }
   }, []);
+
+  const openChunks = async (id: number) => {
+    setSelected(id);
+    setLoadingChunksId(id);
+    setError("");
+    try {
+      const data = await fetchGuidelineChunks(id);
+      setChunks(data);
+      setTimeout(() => {
+        document.getElementById("chunks-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    } catch (e) {
+      setChunks([]);
+      setError(e instanceof Error ? e.message : "Failed to load chunks");
+    } finally {
+      setLoadingChunksId(null);
+    }
+  };
 
   async function submitDocument() {
     if (form.title.trim().length < 3) { setError("A title of at least 3 characters is required"); return; }
@@ -137,7 +160,9 @@ export default function GuidelineCorpusPage() {
               <p>{doc.publisher ?? "Publisher not set"}{doc.publication_year ? ` · ${doc.publication_year}` : ""} · {doc.chunk_count} active chunks</p>
               {doc.source_url && <p className="care-callout">{doc.source_url}</p>}
               <div className="appointment-actions">
-                <button className="portal-secondary" onClick={() => { setSelected(doc.id); loadChunks(doc.id); }}><FileText size={14} /> Open chunks</button>
+                <button className="portal-secondary" disabled={busy || loadingChunksId === doc.id} onClick={() => openChunks(doc.id)}>
+                  {loadingChunksId === doc.id ? <Loader2 size={14} className="spin" /> : <FileText size={14} />} Open chunks
+                </button>
                 {doc.status !== "APPROVED" && <button className="portal-primary" disabled={busy} onClick={() => setStatus(doc.id, "APPROVED")}><Check size={14} /> Approve</button>}
                 {doc.status === "APPROVED" && <button className="portal-secondary" disabled={busy} onClick={() => setStatus(doc.id, "RETIRED")}>Retire</button>}
                 <button className="text-danger" disabled={busy} onClick={() => removeDocument(doc.id)}><Trash2 size={14} /> Delete</button>
@@ -190,9 +215,15 @@ export default function GuidelineCorpusPage() {
       </aside>
     </div>
 
-    {current && <section className="care-panel">
+    {current && <section id="chunks-section" className="care-panel">
       <span className="page-eyebrow">Chunks · {current.title}</span>
-      <h2>Stored chunks ({chunks.length})</h2>
+      <div className="care-panel-header">
+        <div>
+          <h2>Stored chunks ({chunks.length})</h2>
+          <p className="care-footnote">Showing active chunks for {current.title}.</p>
+        </div>
+        {loadingChunksId === current.id && <Loader2 size={18} className="spin" />}
+      </div>
       <div className="care-list">
         {chunks.map(chunk => <article key={chunk.id} className="result-card">
           <div className="result-date"><span>#{chunk.ordinal}</span><strong>{chunk.token_count}</strong><span>tokens</span></div>
@@ -202,7 +233,7 @@ export default function GuidelineCorpusPage() {
           </div>
           <button className="portal-secondary" disabled={busy} onClick={() => removeChunk(chunk.id)} aria-label={`Delete chunk ${chunk.ordinal}`}><Trash2 size={15} /></button>
         </article>)}
-        {chunks.length === 0 && <p className="care-empty">No chunks yet for this document.</p>}
+        {chunks.length === 0 && !loadingChunksId && <p className="care-empty">No chunks yet for this document.</p>}
       </div>
     </section>}
   </PortalShell>;

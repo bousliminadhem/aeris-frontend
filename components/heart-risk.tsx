@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AiLoader } from "./ai-loader";
 import { AlertTriangle, ArrowRight, ChevronRight, Info, Loader2, RotateCcw } from "lucide-react";
 import {
-  ApiError, assessHeartRisk, errorMessage, getHeartRisk, getHeartRiskHistory, nurseGetHeartRisk,
+  ApiError, assessHeartRisk, errorMessage, getHeartRisk, getHeartRiskHistory, nurseGetHeartRisk, simulateHeartRisk,
   type HeartRiskAssessment, type HeartRiskInputs,
 } from "@/lib/encounters-api";
 
@@ -146,6 +146,8 @@ export function HeartRiskPanel({ encounterId, birthDate, readOnly }: { encounter
   const [local, setLocal] = useState<Local | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [allHistory, setAllHistory] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoError, setDemoError] = useState("");
 
   const refreshHistory = useCallback(() => getHeartRiskHistory(encounterId).then(setHistory).catch(() => undefined), [encounterId]);
   useEffect(() => {
@@ -154,9 +156,9 @@ export function HeartRiskPanel({ encounterId, birthDate, readOnly }: { encounter
       if (!alive) return;
       setLatest(a);
       // Start from what was sent last time, so a re-run is an edit; otherwise prefill age from the birth date.
-      const f = a?.inputs ? fromInputs(a.inputs) : { ...EMPTY, age: ageYears(birthDate) };
+      const f = a?.inputs && !a.simulated ? fromInputs(a.inputs) : { ...EMPTY, age: ageYears(birthDate) };
       setForm(f);
-      setExerciseOpen(EXERCISE.some(k => a?.inputs?.[k] !== null && a?.inputs?.[k] !== undefined));
+      setExerciseOpen(!a?.simulated && EXERCISE.some(k => a?.inputs?.[k] !== null && a?.inputs?.[k] !== undefined));
       setLoaded(true);
     }).catch(e => { if (alive) { setLocal({ kind: "error", message: errorMessage(e), unavailable: true }); setForm({ ...EMPTY, age: ageYears(birthDate) }); setLoaded(true); } });
     refreshHistory();
@@ -179,6 +181,18 @@ export function HeartRiskPanel({ encounterId, birthDate, readOnly }: { encounter
       setLocal({ kind: "error", message: errorMessage(e), unavailable: e instanceof ApiError && e.isUnavailable });
     }
   }
+  async function loadDemo(preset: "ELEVATED" | "LOWER") {
+    setDemoBusy(true); setDemoError(""); setViewing(null);
+    try {
+      const assessment = await simulateHeartRisk(encounterId, preset);
+      setLatest(assessment);
+      refreshHistory();
+    } catch (e) {
+      setDemoError(errorMessage(e, "Could not load the synthetic demo."));
+    } finally {
+      setDemoBusy(false);
+    }
+  }
   function focusField(f: Field) {
     if (EXERCISE.includes(f)) setExerciseOpen(true);
     window.setTimeout(() => { const el = document.getElementById(`hr-${f}`); el?.scrollIntoView({ block: "center", behavior: "smooth" }); el?.focus({ preventScroll: true }); }, 60);
@@ -190,7 +204,11 @@ export function HeartRiskPanel({ encounterId, birthDate, readOnly }: { encounter
   return <section className="hr content-panel" aria-labelledby="hr-title">
     <header className="hr-head">
       <div><span className="page-eyebrow">Cardiac risk · research model · for clinician review</span><h2 id="hr-title">Cardiac risk</h2>
-        <p>Estimated probability of coronary artery disease on angiography, from routine clinical values. Leave anything not measured blank: it is never filled with a default.</p></div>
+        <p>Estimated probability of coronary artery disease on angiography, from routine clinical values. Leave anything not measured blank: it is never filled with a default.</p>
+        {!readOnly && <div className="hr-sim-controls"><strong>Demo only · synthetic examples, not this patient’s assessment</strong><div>
+          <button type="button" className="portal-secondary" disabled={demoBusy} onClick={() => void loadDemo("ELEVATED")}>{demoBusy ? "Loading…" : "Load higher-score example"}</button>
+          <button type="button" className="portal-secondary" disabled={demoBusy} onClick={() => void loadDemo("LOWER")}>{demoBusy ? "Loading…" : "Load lower-score example"}</button>
+        </div>{demoError && <small role="alert">{demoError}</small>}</div>}</div>
       <Link className="hr-about" href="/doctor/ai/vitals">About this model <ArrowRight size={14}/></Link>
     </header>
 
@@ -252,7 +270,7 @@ export function HeartRiskPanel({ encounterId, birthDate, readOnly }: { encounter
             <button type="button" className={viewing === h.jobId ? "is-current" : ""} onClick={() => setViewing(viewing === h.jobId ? null : h.jobId)}>
               <span className="hr-history-when">{when(h.completedAt ?? h.requestedAt)}</span>
               <span className="hr-history-what">{h.status === "COMPLETED" && h.probability != null ? percent(h.probability) : h.status === "ABSTAINED" ? "Not estimated" : h.status === "FAILED" ? "Did not run" : "Running"}</span>
-              <span className="hr-history-model">{h.profile === "clinic" ? "Clinic model" : h.profile === "intake" ? "Intake model" : "—"}{h.requestedBy ? ` · ${h.requestedBy}` : ""}</span>
+              <span className="hr-history-model">{h.simulated ? "SIMULATED DEMO" : h.profile === "clinic" ? "Clinic model" : h.profile === "intake" ? "Intake model" : "—"}{h.requestedBy ? ` · ${h.requestedBy}` : ""}</span>
             </button></li>)}</ol>
           {earlier.length > 5 && <button type="button" className="hr-history-more" onClick={() => setAllHistory(v => !v)}>{allHistory ? "Show fewer" : `Show all ${earlier.length}`}</button>}
         </div>}
@@ -325,21 +343,24 @@ export function HeartRiskResult({ a, view, onRetry, onField }: { a: HeartRiskAss
   const ignored = (a.ignoredInputs ?? []).map(fieldName);
 
   return <div className="hr-result">
+    {a.simulated && <div className="hr-caveat" role="note"><AlertTriangle size={16}/><p><b>SIMULATED DEMO ONLY.</b> No cardiac-risk model ran. This fabricated example does not describe the patient or provide a real risk estimate.</p></div>}
     <div className="hr-estimate">
-      <span className="hr-estimate-label">Estimated probability of coronary artery disease</span>
-      <div className="hr-estimate-row"><strong>{percent(p)}</strong><span>For clinician review.</span></div>
-      <Scale p={p} t={t}/>
-      <p className="hr-position">{position(p, t)}</p>
-      <p className="hr-signoff">Reference thresholds pending clinical sign-off.</p>
+      <span className="hr-estimate-label">{a.simulated ? "Synthetic example score · not a probability estimate" : "Estimated probability of coronary artery disease"}</span>
+      <div className="hr-estimate-row"><strong>{percent(p)}</strong><span>{a.simulated ? "Illustrative demo value only." : "For clinician review."}</span></div>
+      {!a.simulated && <><Scale p={p} t={t}/><p className="hr-position">{position(p, t)}</p><p className="hr-signoff">Reference thresholds pending clinical sign-off.</p></>}
     </div>
 
-    {woman && <div className="hr-caveat" role="note"><AlertTriangle size={16}/><p><b>This model detects fewer women with disease at the {pctOf(t.confirmatory)} reference.</b> Interpret an estimate below it with care for this patient.</p></div>}
+    {!a.simulated && woman && <div className="hr-caveat" role="note"><AlertTriangle size={16}/><p><b>This model detects fewer women with disease at the {pctOf(t.confirmatory)} reference.</b> Interpret an estimate below it with care for this patient.</p></div>}
 
     <dl className="hr-facts">
-      <div><dt>Model used</dt><dd>{a.profile === "clinic" ? "Clinic model, includes exercise test" : "Intake model, no exercise test values"}</dd></div>
-      <div><dt>Not recorded, typical value used</dt><dd>{imputed.length ? imputed.join(", ") : "None: every value the model uses was recorded"}</dd></div>
-      {ignored.length > 0 && <div><dt>Recorded but not used by this model</dt><dd>{ignored.join(", ")}</dd></div>}
+      {a.simulated
+        ? <><div><dt>Demo preset</dt><dd>{a.simulationPreset === "ELEVATED" ? "Higher-score example" : "Lower-score example"}</dd></div><div><dt>Data source</dt><dd>Fabricated example values; not patient data</dd></div></>
+        : <><div><dt>Model used</dt><dd>{a.profile === "clinic" ? "Clinic model, includes exercise test" : "Intake model, no exercise test values"}</dd></div>
+          <div><dt>Not recorded, typical value used</dt><dd>{imputed.length ? imputed.join(", ") : "None: every value the model uses was recorded"}</dd></div>
+          {ignored.length > 0 && <div><dt>Recorded but not used by this model</dt><dd>{ignored.join(", ")}</dd></div>}</>}
     </dl>
+
+    {a.simulated && a.inputs && <div className="hr-factors"><h4>Synthetic example input values</h4><dl className="hr-facts">{(Object.keys(LABEL) as Field[]).map(field => <div key={field}><dt>{LABEL[field]}</dt><dd>{valueText(field, a.inputs?.[field])}{UNIT[field] && a.inputs?.[field] != null ? ` ${UNIT[field]}` : ""}</dd></div>)}</dl></div>}
 
     {view === "doctor" && factors.length > 0 && <div className="hr-factors">
       <h4>What moved the estimate</h4>
@@ -368,7 +389,7 @@ function Scale({ p, t }: { p: number; t: { screening: number; confirmatory: numb
 }
 
 function Foot({ a }: { a: HeartRiskAssessment }) {
-  return <footer className="aa-foot"><span>Advisory estimate for clinician review. Research prototype; never shown to patients.</span>
+  return <footer className="aa-foot"><span>{a.simulated ? "SIMULATED DEMO ONLY · no model ran; not patient evidence." : "Advisory estimate for clinician review. Research prototype; never shown to patients."}</span>
     <code>{a.modelVersion}</code><span className="hr-when">{when(a.completedAt ?? a.requestedAt)}{a.requestedBy ? ` · ${a.requestedBy}` : ""}</span></footer>;
 }
 

@@ -56,6 +56,8 @@ export type ImagingAnalysis = {
   inputSha256?: string | null;
   latencyMs?: number | null;
   intendedUse?: string;
+  simulated?: boolean;
+  simulationNotice?: string;
 };
 export type AudioRow = { id: number; kind: string; body_location: string | null; device?: string | null; recorded_at: string | null; original_name: string | null; content_type: string; file_size_bytes: number; duration_seconds: number | null; note: string | null; status: string; created_at: string; analysis?: AudioAnalysis | null };
 export type ContextRow = { id: number; category: string; label: string; detail: string | null; status: string; entered_by_role: string; version: number; recorded_at: string };
@@ -87,6 +89,7 @@ export type EncounterChart = {
   prescriptions: PrescriptionRow[];
   imaging: ImagingRow[];
   audio: AudioRow[];
+  audioDemo?: AudioAnalysis[];
   patientContext: ContextRow[];
   events: EventRow[];
   flags?: FlagRow[];
@@ -227,11 +230,17 @@ export const uploadAudio = (id: string | number, form: FormData) =>
 /** Re-queues lung-sound analysis for a recording whose last job failed (or was never analysed). */
 export const rerunAudioAnalysis = (encounterId: string | number, audioId: number) =>
   api<{ jobId: number; status: string }>(`doctor/me/encounters/${encounterId}/audio/${audioId}/analysis`, "POST");
+export const simulateAudioAnalysis = (encounterId: string | number, audioId: number, preset: "WHEEZES" | "CRACKLES" | "CLEAR") =>
+  api<{ jobId: number; status: string; simulated: boolean }>(`doctor/me/encounters/${encounterId}/audio/${audioId}/simulation`, "POST", { preset });
+export const loadSyntheticAudioResults = (encounterId: string | number, preset: "WHEEZES" | "CRACKLES" | "CLEAR" = "WHEEZES") =>
+  api<{ jobId: number; status: string; modelVersion: string; simulated: boolean }>(`doctor/me/encounters/${encounterId}/audio/simulation`, "POST", { preset });
 export type AudioModelStatus = { enabled: boolean; state: "READY" | "LOADING" | "UNAVAILABLE" | "MISCONFIGURED"; modelVersion: string | null; checkedAt: string; queued: number };
 export const fetchAudioModelStatus = () => api<AudioModelStatus>("doctor/me/audio-analysis/status");
 /** Queues chest X-ray analysis for a study whose last job failed (or was never analysed). */
 export const rerunImagingAnalysis = (encounterId: string | number, imagingId: number) =>
   api<{ jobId: number; status: string }>(`doctor/me/encounters/${encounterId}/imaging/${imagingId}/analysis`, "POST");
+export const simulateImagingAnalysis = (encounterId: string | number, imagingId: number, preset: "PNEUMONIA" | "PNEUMOTHORAX" | "CLEAR") =>
+  api<{ jobId: number; status: string; simulated: boolean }>(`doctor/me/encounters/${encounterId}/imaging/${imagingId}/simulation`, "POST", { preset });
 export type ImagingModelStatus = AudioModelStatus;
 export const fetchImagingModelStatus = () => api<ImagingModelStatus>("doctor/me/imaging-analysis/status");
 /** Same-origin URL of a stored model focus overlay (path comes from the chart, never built from user input). */
@@ -261,6 +270,7 @@ export type HeartRiskAssessment = {
   contributions?: HeartRiskContribution[]; baselineLogOdds?: number | null; caveats?: string[];
   intendedUse?: string | null; createdAt?: string | null; sex?: string | null;
   inputs?: Partial<HeartRiskInputs>; inputSha256?: string | null; latencyMs?: number | null;
+  simulated?: boolean; simulationNotice?: string; simulationPreset?: "ELEVATED" | "LOWER";
 };
 type ManifestProfile = {
   inputs: { numeric: string[]; categorical: string[] };
@@ -278,6 +288,8 @@ export type HeartRiskModel = {
 };
 export const assessHeartRisk = (encounterId: string | number, inputs: HeartRiskInputs) =>
   api<HeartRiskAssessment>(`doctor/me/encounters/${encounterId}/heart-risk`, "POST", inputs);
+export const simulateHeartRisk = (encounterId: string | number, preset: "ELEVATED" | "LOWER") =>
+  api<HeartRiskAssessment>(`doctor/me/encounters/${encounterId}/heart-risk/simulation`, "POST", { preset });
 /** Latest assessment, or null when none has been run. */
 export const getHeartRisk = (encounterId: string | number) =>
   api<HeartRiskAssessment>(`doctor/me/encounters/${encounterId}/heart-risk`).catch(e => { if (e instanceof ApiError && e.isNotFound) return null; throw e; });
