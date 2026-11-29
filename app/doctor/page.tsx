@@ -143,7 +143,7 @@ export default function DoctorPage() {
           <li className="on"><HeartPulse size={14}/> Cardiac risk · connected</li>
           <li className="on"><Activity size={14}/> Deterioration · connected</li>
           <li className="on"><ScanLine size={14}/> Imaging · connected</li>
-          <li><FileText size={14}/> Notes · not connected</li>
+          <li className="on"><FileText size={14}/> Notes · connected</li>
         </ul>
       </div>
     </section>

@@ -26,10 +26,9 @@ export default function HealthLogPage() {
   async function submit() {
     setError("");
     if (!value) { setError("Enter the measured value."); return; }
-    if (!at) { setError("Pick when you measured it."); return; }
     setBusy(true);
     try {
-      await add({ type, value: Number(value), recordedAt: new Date(at).toISOString(), deviceNote: note.trim() || undefined });
+      await add({ type, value: Number(value), recordedAt: (at ? new Date(at) : new Date()).toISOString(), deviceNote: note.trim() || undefined });
       setValue(""); setAt(""); setNote("");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save"); }
     finally { setBusy(false); }
@@ -45,7 +44,7 @@ export default function HealthLogPage() {
             <div className="enc-upload-row">
               <select aria-label="Measurement type" value={type} onChange={e => setType(e.target.value)}>{PATIENT_VITAL_TYPES.map(t => <option key={t} value={t}>{humanize(t)} ({patientVitalUnit(t)})</option>)}</select>
               <input type="number" step="0.1" inputMode="decimal" placeholder={`Value (${patientVitalUnit(type)})`} value={value} onChange={e => setValue(e.target.value)} aria-label="Value" />
-              <input type="datetime-local" aria-label="Measured at" value={at} onChange={e => setAt(e.target.value)} />
+              <input type="datetime-local" aria-label="Measured at (now if empty)" title="Leave empty to use the current time" value={at} onChange={e => setAt(e.target.value)} />
               <input placeholder="Device (optional)" value={note} onChange={e => setNote(e.target.value)} aria-label="Device" />
             </div>
             <button className="portal-primary" disabled={busy} onClick={submit}>{busy ? "Saving…" : <><Plus size={15} /> Add reading</>}</button>
