@@ -69,10 +69,10 @@ export default function NurseEncounterPage() {
             <div className="enc-upload-row">
               <select aria-label="Vital type" value={vitalType} onChange={e => setVitalType(e.target.value)}>{VITAL_TYPES.map(t => <option key={t} value={t}>{humanize(t)} ({vitalUnit(t)})</option>)}</select>
               <input type="number" step="0.1" inputMode="decimal" placeholder={`Value (${vitalUnit(vitalType)})`} value={vitalValue} onChange={e => setVitalValue(e.target.value)} aria-label="Value" />
-              <input type="datetime-local" aria-label="Observed at" value={vitalAt} onChange={e => setVitalAt(e.target.value)} />
+              <input type="datetime-local" aria-label="Observed at (now if empty)" title="Leave empty to use the current time" value={vitalAt} onChange={e => setVitalAt(e.target.value)} />
               <input placeholder="Source (optional)" value={vitalSource} onChange={e => setVitalSource(e.target.value)} aria-label="Source" />
             </div>
-            <button className="portal-primary" disabled={!vitalValue || !vitalAt || !!busy} onClick={() => run("vital", async () => { await nurseAddVital(chart.id, { type: vitalType, value: Number(vitalValue), observedAt: new Date(vitalAt).toISOString(), source: vitalSource.trim() || undefined }); setVitalValue(""); setVitalAt(""); setVitalSource(""); })}>{busy === "vital" ? "Recording…" : "Record observation"}</button>
+            <button className="portal-primary" disabled={!vitalValue || !!busy} onClick={() => run("vital", async () => { await nurseAddVital(chart.id, { type: vitalType, value: Number(vitalValue), observedAt: (vitalAt ? new Date(vitalAt) : new Date()).toISOString(), source: vitalSource.trim() || undefined }); setVitalValue(""); setVitalAt(""); setVitalSource(""); })}>{busy === "vital" ? "Recording…" : "Record observation"}</button>
           </div>
         </div>
         <NurseDeteriorationCard encounterId={chart.id} patientId={chart.patient_id} refreshKey={detKey} onRecord={() => setMeasureOpen(true)} />

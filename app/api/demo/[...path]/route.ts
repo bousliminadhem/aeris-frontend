@@ -16,7 +16,7 @@ const allowed: RegExp[] = [
     + `|threads(?:/${ID}(?:/messages)?)?|stay)`,
   `doctor/me/(?:appointments(?:/${ID})?|slots(?:/(?:${ID}/state|batch-state))?|patients(?:/${ID}(?:/fiche\\.pdf)?)?|digest|worklist`
     + `|note-templates(?:/${ID})?|availability(?:/rules(?:/${ID})?|/unavailability(?:/${ID})?|/day)?|refills(?:/${ID})?`
-    + `|notifications(?:/read-all|/${ID}/read)?|patient-reports(?:/${ID}(?:/report\\.pdf)?)?|media/(?:imaging|audio)/${ID}|media/imaging/${ID}/heatmaps/(?:Pneumonia|Pneumothorax|Atelectasis|Consolidation|Edema)|audio-analysis/status|imaging-analysis/status|heart-risk/model|deterioration/(?:inputs|model)`
+    + `|notifications(?:/read-all|/${ID}/read)?|patient-reports(?:/${ID}(?:/report\\.pdf)?)?|media/(?:imaging|audio)/${ID}|media/imaging/${ID}/heatmaps/(?:Pneumonia|Pneumothorax|Atelectasis|Consolidation|Edema)|audio-analysis/status|imaging-analysis/status|notes-analysis/status|heart-risk/model|deterioration/(?:inputs|model)`
     + `|diagnoses(?:/${ID}(?:/release)?)?|prescriptions(?:/${ID}(?:/(?:sign|release|prescription\\.pdf))?)?|notes/${ID}/entities|patients/${ID}/sex`
     + `|encounters(?:/${ID}(?:/(?:release|reassign|notes|vitals|imaging|audio|diagnostic\\.pdf|visit\\.pdf|letter\\.pdf|letter/draft|release/draft|brief|entities|audio(?:/${ID}/(?:analysis|simulation)|/simulation)?|imaging/${ID}/(?:analysis|simulation)|heart-risk(?:/history|/simulation)?|measurements|labs|deterioration-risk(?:/history|/${ID}/review)?|admission|admit))?)?`
     + `|threads(?:/${ID}(?:/messages)?)?|assistant|ward|beds/available|admissions/${ID}/(?:transfer|discharge|rounds))`,

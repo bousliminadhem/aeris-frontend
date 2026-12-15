@@ -71,6 +71,14 @@ export type NoteEntityRow = {
   start_offset: number | null; end_offset: number | null; confidence: number | null; model_version: string;
 };
 
+/** A guideline passage the NLP worker matched to an affirmed, current condition in one of the notes. */
+export type GuidelineSuggestionRow = {
+  id: number; note_id: number; chunk_id: number; trigger_entity: string; relevance_score: number | null;
+  section: string | null; content: string; document_title: string; publisher: string | null; publication_year: number | null;
+};
+/** Latest entity-extraction run for one note. */
+export type NoteExtractionRow = { note_id: number; status: "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED"; model_version: string | null; error_message: string | null; completed_at: string | null };
+
 export type EncounterChart = {
   id: number;
   patient_id: number;
@@ -94,6 +102,8 @@ export type EncounterChart = {
   events: EventRow[];
   flags?: FlagRow[];
   noteEntities?: NoteEntityRow[];
+  guidelineSuggestions?: GuidelineSuggestionRow[];
+  noteExtraction?: NoteExtractionRow[];
   /** Present once the clinician has shared the visit explainer with the patient. */
   release?: ReleaseRow | null;
 };
@@ -241,6 +251,10 @@ export const rerunImagingAnalysis = (encounterId: string | number, imagingId: nu
   api<{ jobId: number; status: string }>(`doctor/me/encounters/${encounterId}/imaging/${imagingId}/analysis`, "POST");
 export const simulateImagingAnalysis = (encounterId: string | number, imagingId: number, preset: "PNEUMONIA" | "PNEUMOTHORAX" | "CLEAR") =>
   api<{ jobId: number; status: string; simulated: boolean }>(`doctor/me/encounters/${encounterId}/imaging/${imagingId}/simulation`, "POST", { preset });
+export type NotesModelStatus = { enabled: boolean; state: "READY" | "LOADING" | "UNAVAILABLE"; modelVersion: string | null; checkedAt: string;
+  approvedDocuments: number; approvedPassages: number; queued: number };
+/** NLP worker status, with the caller's organization's approved guideline corpus. */
+export const fetchNotesModelStatus = () => api<NotesModelStatus>("doctor/me/notes-analysis/status");
 export type ImagingModelStatus = AudioModelStatus;
 export const fetchImagingModelStatus = () => api<ImagingModelStatus>("doctor/me/imaging-analysis/status");
 /** Same-origin URL of a stored model focus overlay (path comes from the chart, never built from user input). */

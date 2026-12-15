@@ -67,7 +67,7 @@ export function PortalShell({ portal, children }: { portal: Portal; children: Re
       </header>
       <div className="portal-sheet">
         <div className="prototype-banner">Prototype · AI-assisted triage, not a diagnostic device. AI suggests, clinicians decide.</div>
-        <div className="portal-content">{children}</div>
+        <main id="content" className="portal-content">{children}</main>
       </div>
       <nav className="mobile-portal-nav" aria-label="Workspace navigation">
         {primary.map(({ href, label, short, icon: Icon }) => <Link href={href} key={label} aria-current={href === activeHref ? "page" : undefined} className={href === activeHref ? "on" : undefined}><Icon size={19} strokeWidth={1.7} /><span>{short ?? label}</span></Link>)}
